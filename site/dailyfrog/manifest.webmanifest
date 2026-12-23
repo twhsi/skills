@@ -1,0 +1,6 @@
+{
+  "name": "Dailyfrog 九宮手帳", "short_name": "Dailyfrog", "lang": "zh-Hant",
+  "start_url": "/dailyfrog", "scope": "/dailyfrog", "display": "standalone",
+  "background_color": "#1a2126", "theme_color": "#1a2126",
+  "icons": [{ "src": "/dailyfrog/icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "/dailyfrog/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

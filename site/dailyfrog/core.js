@@ -1,0 +1,53 @@
+// 不碰畫面的部分：日期、格位、資料檢查。測試在 core.test.mjs。
+export const KEY = /^(day:\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|week:\d{4}-W(0[1-9]|[1-4]\d|5[0-3])|board:[a-z0-9]{1,40}|year:\d{4}|life)$/;
+const ADDR = /^1(\.[1-8]){0,12}$/;
+
+const p2 = (n) => String(n).padStart(2, "0");
+/** 使用者當地的日期，不是 UTC。 */
+export const fmtDate = (d) => `${String(d.getFullYear()).padStart(4, "0")}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const noon = (s) => new Date(s + "T12:00");
+export function addDays(s, n) { const d = noon(s); d.setDate(d.getDate() + n); return fmtDate(d); }
+/** ISO 週：週一開始，含星期四的那一年。 */
+export function isoWeek(s) {
+  const thu = noon(addDays(s, 3 - ((noon(s).getDay() + 6) % 7))), first = new Date(thu.getFullYear(), 0, 1, 12);
+  return `${thu.getFullYear()}-W${p2(1 + Math.floor(Math.round((thu - first) / 864e5) / 7))}`;
+}
+export function weekStart(w) {
+  const jan4 = `${w.slice(0, 4)}-01-04`;
+  return addDays(jan4, -((noon(jan4).getDay() + 6) % 7) + (+w.slice(6) - 1) * 7);
+}
+export const shiftWeek = (w, n) => isoWeek(addDays(weekStart(w), n * 7));
+
+/** 畫面由左到右、由上到下的九個地址，順序與 Mac 版相同。 */
+export const childAddrs = (a) => [6, 3, 7, 2, 0, 4, 5, 1, 8].map((n) => (n ? `${a}.${n}` : a));
+export const parentAddr = (a) => (a.includes(".") ? a.slice(0, a.lastIndexOf(".")) : "1");
+
+const str = (v) => (typeof v === "string" ? v.slice(0, 200000) : "");
+/** 任何來源的一頁都先整理成固定形狀，缺的補空白、不認得的丟掉。 */
+export function cleanDoc(key, d) {
+  d = d && typeof d === "object" ? d : {};
+  if (key.startsWith("day:")) return { c: Array.from({ length: 9 }, (_, i) => str(d.c?.[i])), f: str(d.f), fd: d.fd === true };
+  const n = {};
+  for (const [a, v] of Object.entries(d.n && typeof d.n === "object" ? d.n : {})) if (ADDR.test(a) && v && typeof v === "object") n[a] = { t: str(v.t), b: str(v.b) };
+  if (key.startsWith("week:")) return { n, goals: str(d.goals), reflect: str(d.reflect), six: Array.from({ length: 6 }, (_, i) => ({ a: str(d.six?.[i]?.a), s: [1, 2, 3, 4, 5].includes(d.six?.[i]?.s) ? d.six[i].s : 0 })) };
+  if (key.startsWith("board:")) return { n, at: Number.isFinite(d.at) ? d.at : 0 };
+  return { n };
+}
+export function readBackup(text) {
+  const x = JSON.parse(text);
+  if (x?.app !== "dailyfrog-web" || x.version !== 1 || !x.docs || typeof x.docs !== "object") throw new Error("not a Dailyfrog web backup");
+  const docs = {};
+  for (const [k, d] of Object.entries(x.docs)) if (KEY.test(k)) docs[k] = cleanDoc(k, d);
+  if (!Object.keys(docs).length) throw new Error("empty backup");
+  return { docs, savedAt: str(x.savedAt).slice(0, 10) };
+}
+export function toggleLine(text, i) {
+  const l = text.split("\n");
+  if (l[i] !== undefined) l[i] = l[i].replace(/^(\s*[-*] \[)( |x|X)(\])/, (_, a, m, b) => a + (m === " " ? "x" : " ") + b);
+  return l.join("\n");
+}
+export function treeMarkdown(root, node, has, depth = 1) {
+  const n = node(root), kids = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `${root}.${i}`);
+  return `${"#".repeat(Math.min(depth, 6))} ${n.t || root}\n\n${n.b.trim() ? n.b.trim() + "\n\n" : ""}` +
+    kids.filter((k) => node(k).t || node(k).b || has(k)).map((k) => treeMarkdown(k, node, has, depth + 1)).join("");
+}

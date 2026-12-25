@@ -1,6 +1,6 @@
 // 不碰畫面的部分：日期、格位、資料檢查。測試在 core.test.mjs。
 export const KEY = /^(day:\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|week:\d{4}-W(0[1-9]|[1-4]\d|5[0-3])|board:[a-z0-9]{1,40}|year:\d{4}|life)$/;
-const ADDR = /^1(\.[1-8]){0,12}$/;
+export const ADDR = /^1(\.[1-8]){0,12}$/;
 
 const p2 = (n) => String(n).padStart(2, "0");
 /** 使用者當地的日期，不是 UTC。 */
@@ -28,7 +28,7 @@ export function cleanDoc(key, d) {
   d = d && typeof d === "object" ? d : {};
   if (key.startsWith("day:")) return { c: Array.from({ length: 9 }, (_, i) => str(d.c?.[i])), f: str(d.f), fd: d.fd === true };
   const n = {};
-  for (const [a, v] of Object.entries(d.n && typeof d.n === "object" ? d.n : {})) if (ADDR.test(a) && v && typeof v === "object") n[a] = { t: str(v.t), b: str(v.b) };
+  for (const [a, v] of Object.entries(d.n && typeof d.n === "object" ? d.n : {})) if (ADDR.test(a) && v && typeof v === "object") n[a] = /^[1-8]$/.test(v.c) ? { t: str(v.t), b: str(v.b), c: v.c } : { t: str(v.t), b: str(v.b) };
   if (key.startsWith("week:")) return { n, goals: str(d.goals), reflect: str(d.reflect), six: Array.from({ length: 6 }, (_, i) => ({ a: str(d.six?.[i]?.a), s: [1, 2, 3, 4, 5].includes(d.six?.[i]?.s) ? d.six[i].s : 0 })) };
   if (key.startsWith("board:")) return { n, at: Number.isFinite(d.at) ? d.at : 0 };
   return { n };
@@ -50,4 +50,22 @@ export function treeMarkdown(root, node, has, depth = 1) {
   const n = node(root), kids = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `${root}.${i}`);
   return `${"#".repeat(Math.min(depth, 6))} ${n.t || root}\n\n${n.b.trim() ? n.b.trim() + "\n\n" : ""}` +
     kids.filter((k) => node(k).t || node(k).b || has(k)).map((k) => treeMarkdown(k, node, has, depth + 1)).join("");
+}
+
+/* 右鍵選單用：一格連同底下每一層，鍵改成以 "1" 開頭的相對位置，才能搬到別格、別頁。 */
+const under = (k, a) => k === a || k.startsWith(a + ".");
+export const blankNode = (v) => !v || (!v.t?.trim() && !v.b?.trim() && !v.c);
+export function takeTree(n, a) {
+  const out = {};
+  for (const [k, v] of Object.entries(n)) if (under(k, a) && !blankNode(v)) out["1" + k.slice(a.length)] = { ...v };
+  return out;
+}
+export function dropTree(n, a) { for (const k of Object.keys(n)) if (under(k, a)) delete n[k]; }
+/** 放到 base 之後，最深的一格是否還在 12 層之內。 */
+export const fitsAt = (tree, base) => Object.keys(tree).every((r) => ADDR.test(base + r.slice(1)));
+export function putTree(n, base, tree) { for (const [r, v] of Object.entries(tree)) n[base + r.slice(1)] = { ...v }; }
+/** 兩格連同各自的下層互換。 */
+export function swapTrees(n, a, b) {
+  const x = takeTree(n, a), y = takeTree(n, b);
+  dropTree(n, a); dropTree(n, b); putTree(n, b, x); putTree(n, a, y);
 }

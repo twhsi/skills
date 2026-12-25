@@ -454,3 +454,27 @@ dialog[open]:has(#q) { display: flex; flex-direction: column; overflow: hidden; 
   .cell, .body, .cell h2 { overflow: visible; } .cell h2, .head h1.long { -webkit-line-clamp: none; } .hit::after { display: none; } .block button.on { box-shadow: none !important; } .cell, .six section { break-inside: avoid; }
   .grid { border: 0 !important; } .cell h2 { padding-left: 0 !important; margin-left: 12px !important; max-height: none; } .head { margin-bottom: 14px !important; }
 }
+
+/* ---------- 九宮格的右鍵選單（plugins/cellmenu.js） ---------- */
+#cellmenu { position: fixed; z-index: 30; min-width: 232px; max-width: min(300px, calc(100vw - 16px)); max-height: calc(var(--vh, 100dvh) - 16px); overflow: auto; padding: 6px; border-radius: 9px; color: var(--ink);
+  background-color: var(--page); background-image: var(--tex); border: 1px solid var(--line); box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 14px 36px rgba(0,0,0,.45); font-size: 15px; }
+#cellmenu[hidden] { display: none; }
+#cellmenu .who { margin: 2px 10px 6px; font-size: 13px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cellmenu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 8px; }
+#cellmenu button { display: block; width: 100%; text-align: start; border: 0; background: none; color: inherit; border-radius: 6px; padding: 7px 10px; min-height: 36px; font: inherit; position: relative; }
+#cellmenu button:not([disabled]):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--z) 16%, transparent); outline: 0; }
+#cellmenu button[disabled] { color: var(--quiet); opacity: .55; }
+#cellmenu button small { display: block; font-size: 12px; color: var(--quiet); line-height: 1.3; }
+#cellmenu .more { position: absolute; right: 12px; top: 7px; color: var(--quiet); }
+#cellmenu .warn { color: var(--warn); }
+#cellmenu .backto { color: var(--quiet); font-size: 13px; }
+#cellmenu .spot { display: inline-block; width: 1.6em; color: var(--quiet); }
+#cellmenu .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; }
+#cellmenu .swatches button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; font-size: 12px; text-align: center; }
+#cellmenu .swatches i { width: 24px; height: 24px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent) inset; }
+#cellmenu .swatches [aria-checked=true] i { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--k); }
+/* 自己選的顏色：除了左邊的色條和標題，再淡淡鋪一層底色，和領域色分得出來 */
+.cell[data-c] { background-image: linear-gradient(color-mix(in srgb, var(--k) 11%, transparent), color-mix(in srgb, var(--k) 11%, transparent)); border-color: color-mix(in srgb, var(--k) 45%, var(--line)); }
+.block button[data-c] { background: color-mix(in srgb, var(--k) 14%, transparent); }
+.cell.menu-on, .block button.menu-on { outline: 2px dashed var(--z); outline-offset: -3px; }
+.grid.tree .cell .hit, .g81 button { -webkit-touch-callout: none; }

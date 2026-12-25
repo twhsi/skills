@@ -7,15 +7,17 @@ import { ui, chapter, doc, cell, render } from "./view.js";
 const DEEPEST = 11; // core.js 只收 12 層，最底層不再往下展開
 /** 網址裡的層：1.3.5。不認得的回到最上層。 */
 export const addr = (s) => (/^1(\.[1-8])*$/.test(s || "") ? s.split(".").slice(0, DEEPEST + 1).join(".") : "1");
-export function node(a) { const n = doc().n?.[a]; return { t: n?.t ?? chapter().defaults?.(ui.id)[a] ?? "", b: n?.b ?? "" }; }
-const has = (a) => { const n = doc().n || {}; return Object.keys(n).some((k) => k.startsWith(a + ".") && (n[k].t || n[k].b)); };
+export function node(a) { const n = doc().n?.[a], x = { t: n?.t ?? chapter().defaults?.(ui.id)[a] ?? "", b: n?.b ?? "" }; if (n?.c) x.c = n.c; return x; }
+export const has = (a) => { const n = doc().n || {}; return Object.keys(n).some((k) => k.startsWith(a + ".") && (n[k].t || n[k].b)); };
 const kids = (a) => childAddrs(a).filter((x) => x !== a && (has(x) || doc().n[x]?.t || doc().n[x]?.b)).length;
-const canOpen = (a) => a.split(".").length - 1 <= DEEPEST;
+export const canOpen = (a) => a.split(".").length - 1 <= DEEPEST;
 const brief = (a) => { const n = node(a); return n.t || n.b.split("\n")[0].replace(MARK, ""); };
 /** 八個人生領域的顏色編號。展開後由中心格帶著原本的領域。 */
 const area = (a) => (chapter().areas && a.includes(".") ? a.split(".")[1] : "");
 const areaOf = (sel) => (ui.root === "1" ? (sel.split(".").length === 2 ? area(sel) : "") : sel === ui.root ? area(sel) : "");
 const tagK = (k) => (k ? ` data-k="${k}"` : "");
+/** 使用者自己選的顏色蓋過領域色。 */
+const paint = (a, k) => { const c = doc().n?.[a]?.c; return c ? ` data-k="${c}" data-c` : tagK(k); };
 
 const viewSwitch = () => `<div class="seg"><button data-all="0" aria-pressed="${!ui.all}">九宮</button><button data-all="1" aria-pressed="${ui.all}">81 宮</button></div>`;
 /** 展開後的路徑，每一層都能點回去。 */
@@ -26,7 +28,7 @@ function crumbs(top) {
 }
 export const headLine = (top, o = {}) => `<div class="head">${crumbs(top)}<h1 class="${ui.root === "1" && !o.long ? "" : "long"}">${ui.root === "1" ? top + (o.small ?? "") : esc(node(ui.root).t || "未命名")}</h1>${o.plain ? "" : viewSwitch()}${o.step ?? ""}</div>`;
 function grid81() {
-  const block = (a) => `<div class="block ${a === ui.root ? "mid" : ""}">${childAddrs(a).map((x) => `<button data-hit="${x}"${tagK(areaOf(x))} class="${x === a ? "t" : ""} ${ui.sel === x ? "on" : ""}" aria-label="${esc(brief(x) || "空白格")}">${esc(brief(x))}</button>`).join("")}</div>`;
+  const block = (a) => `<div class="block ${a === ui.root ? "mid" : ""}">${childAddrs(a).map((x) => `<button data-hit="${x}"${paint(x, areaOf(x))} class="${x === a ? "t" : ""} ${ui.sel === x ? "on" : ""}" aria-label="${esc(brief(x) || "空白格")}">${esc(brief(x))}</button>`).join("")}</div>`;
   return `<div class="scroll81"><div class="g81">${childAddrs(ui.root).map(block).join("")}</div></div>`;
 }
 export const board = () => (ui.all ? grid81() : `<div class="grid tree">${childAddrs(ui.root).map((a) => chapter().cell(a)).join("")}</div>`);
@@ -38,18 +40,18 @@ export const nine = {
   start: () => ui.root,
   text: (sel) => node(sel).b,
   put(d, sel, text) { d.n[sel] = { ...node(sel), b: text }; },
-  title(d, sel, t) { d.n[sel] = { t, b: node(sel).b }; },
+  title(d, sel, t) { d.n[sel] = { ...node(sel), t }; },
   titled(t) { if (ui.sel === ui.root && ui.root !== "1") $(".head h1").textContent = t || "未命名"; },
   written() { return !this.first || Object.entries(doc().n).some(([a, n]) => n.b || (n.t && a !== "1")); },
   hint(sel) { return sel !== "1" || this.written() ? "" : this.first; },
   cell(sel) {
     const n = node(sel), up = sel === ui.root, count = up ? 0 : kids(sel);
     const foot = !up && canOpen(sel) ? `<button class="corner ${count ? "full" : ""}" data-enter="${sel}" aria-label="展開「${esc(n.t || "空白格")}」的九宮${count ? `，已寫 ${count} 格` : ""}">${count ? icon("nine") : ""}展開${count ? ` ${count} 格` : ""}${icon("next")}</button>` : "";
-    return cell(sel, esc(n.t), n.b, { foot, cls: up ? "mid" : "", attrs: tagK(areaOf(sel)) });
+    return cell(sel, esc(n.t), n.b, { foot, cls: up ? "mid" : "", attrs: paint(sel, areaOf(sel)) });
   },
   note(sel) {
     return {
-      attrs: tagK(area(sel)),
+      attrs: paint(sel, area(sel)),
       where: `<p>${sel === ui.root ? "中心主題" : `屬於「${esc(node(parentAddr(sel)).t || "未命名")}」`}</p>`,
       title: `<input type="text" id="title" value="${esc(node(sel).t)}" maxlength="200" aria-label="標題" placeholder="標題">`,
       more: sel === ui.root || !canOpen(sel) ? "" : `<button class="btn" data-enter="${sel}">展開成九宮</button>`,

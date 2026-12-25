@@ -20,11 +20,12 @@ import lettering from "./plugins/lettering.js";
 // 筆跡動畫先不裝：注音選字、游標和選取要先在真手機上試過。要打開時，把下一行和 app.use 裡的 ink 加回去。
 // import ink from "./plugins/ink.js";
 import motion from "./plugins/motion.js";
+import cellmenu from "./plugins/cellmenu.js";
 
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 
 listen(); listenEditor(); listenNine();
-app.use(day, week, project, yearLife, tools, papers, lettering, search, backup, motion);
+app.use(day, week, project, yearLife, tools, papers, lettering, search, backup, motion, cellmenu);
 // 沒裝的插件，頁首就不留它的按鈕
 document.querySelectorAll(".top [data-act], #tone").forEach((b) => (b.hidden = !app.acts[b.dataset.act]));
 

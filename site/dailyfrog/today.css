@@ -1,0 +1,66 @@
+/* Dailyfrog 手機「今日」畫面。一個畫面放得下，不捲動；桌面小工具那麼小也看得清楚。
+   顏色和完整版一樣：米紙、白紙、黑紙跟著完整版的設定。 */
+:root {
+  color-scheme: light;
+  --page: #faf5e8; --cell: #fffdf6; --mid: #eef0e2; --line: #d6cbb2; --ink: #2b2620; --pen: #1f3357; --quiet: #6a6253; --z: #12704f; --on: #fffdf6;
+  --note: #f7eda3; --note-ink: #2a2a16; --shade: rgba(20,16,10,.45);
+  --sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --u: min(1vw, 1.1vh); /* 依畫面大小縮放的單位：小工具和整個手機畫面都適用 */
+  --fs: clamp(11px, calc(var(--u) * 3.6), 17px);
+}
+:root[data-paper=clean] { --page: #f6f7f7; --cell: #fff; --mid: #eef3ef; --line: #cfd5da; --ink: #23272d; --quiet: #5c636c; }
+:root[data-paper=dark] { color-scheme: dark; --page: #1f1d19; --cell: #2b2924; --mid: #2f3a31; --line: #4a463c; --ink: #ece5d4; --pen: #f3ead2; --quiet: #aaa28f; --z: #74cfa3; --on: #12201a; --note: #5a5330; --note-ink: #f3ead2; --shade: rgba(0,0,0,.6); }
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  font: 400 var(--fs)/1.3 var(--sans); color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%;
+  display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); overflow: hidden; height: 100dvh;
+  padding: max(env(safe-area-inset-top), calc(var(--u) * 2)) calc(var(--u) * 2.4) max(env(safe-area-inset-bottom), calc(var(--u) * 2.4));
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.bar { display: flex; align-items: baseline; gap: 8px; flex: none; }
+.when { flex: 1; display: flex; align-items: baseline; gap: .6em; white-space: nowrap; overflow: hidden; }
+.when b { font-size: 1.25em; } .when span { color: var(--quiet); font-variant-numeric: tabular-nums; }
+.full { color: var(--z); font-weight: 600; text-decoration: none; white-space: nowrap; padding: 4px 0 4px 8px; }
+
+.frog { display: flex; align-items: center; gap: .55em; flex: none; background: var(--note); color: var(--note-ink); border-radius: 3px 3px 12px 4px / 3px 3px 6px 4px; padding: .45em .7em; box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 700; font-size: 1.05em; }
+.frog .ftext { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .frog .ph { font-weight: 400; opacity: .75; }
+.frog.done .ftext { text-decoration: line-through; font-weight: 400; }
+
+.next { flex: none; display: flex; align-items: baseline; gap: .5em; padding: .4em .7em; border-radius: 8px; background: var(--z); color: var(--on); white-space: nowrap; }
+.next b { flex: none; } .next .nl { flex: 1; overflow: hidden; text-overflow: ellipsis; } .next .ph { opacity: .8; } .next i { font-style: normal; flex: none; opacity: .9; font-size: .9em; }
+
+.grid { flex: 1; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 1.2); min-height: 0; }
+.cell { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--cell); border: 1px solid var(--line); border-radius: 8px; padding: .35em .5em .3em; }
+.cell.mid { background: var(--mid); } .cell.diary ul { color: var(--quiet); }
+.cell.now { border: 2px solid var(--z); padding: calc(.35em - 1px) calc(.5em - 1px) calc(.3em - 1px); }
+.cell h2 { display: flex; align-items: baseline; gap: .35em; font-size: .86em; font-weight: 400; color: var(--quiet); border-bottom: 1px solid var(--line); padding-bottom: .15em; margin-bottom: .2em; white-space: nowrap; flex: none; }
+.cell h2 span { font-weight: 700; color: var(--ink); font-size: 1.08em; } .cell h2 small { font-size: .92em; font-variant-numeric: tabular-nums; overflow: hidden; }
+.cell.now h2, .cell.now h2 span { color: var(--z); }
+.cell h2 em { margin-left: auto; font-style: normal; font-weight: 700; font-size: .86em; background: var(--z); color: var(--on); border-radius: 4px; padding: 0 .35em; }
+.cell ul { list-style: none; padding: 0; flex: 1; overflow: hidden; color: var(--pen); }
+.cell ul.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.1em), transparent); mask-image: linear-gradient(#000 calc(100% - 1.1em), transparent); }
+.cell li { display: flex; gap: .3em; align-items: flex-start; overflow-wrap: anywhere; } .cell li + li { margin-top: .08em; }
+.cell li.ph { color: var(--quiet); opacity: .8; }
+.cell li.x > span:last-child { text-decoration: line-through; opacity: .6; }
+.box { flex: none; width: 1em; height: 1em; margin-top: .14em; border: 1.5px solid currentColor; border-radius: 3px; position: relative; }
+.x > .box, .done > .box { background: var(--z); border-color: var(--z); }
+.x > .box::after, .done > .box::after { content: ""; position: absolute; left: .28em; top: .06em; width: .28em; height: .55em; border: solid var(--on); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.frog .box { width: 1.15em; height: 1.15em; margin: 0; } .cell .box { position: relative; } .cell .box::before { content: ""; position: absolute; inset: -8px; } /* 手指點得到 */
+
+/* 編輯：從下面升起，貼著鍵盤 */
+dialog { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; max-height: none; height: min(var(--vh, 100dvh), 640px); border: 0; padding: 12px 14px max(12px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--page); color: var(--ink); display: none; flex-direction: column; gap: 10px; font-size: 17px; box-shadow: 0 -4px 24px rgba(0,0,0,.25); }
+dialog[open] { display: flex; } dialog::backdrop { background: var(--shade); }
+@supports (height: 1dvh) { dialog { top: auto; bottom: calc(100dvh - var(--vh, 100dvh)); } }
+.shead { display: flex; align-items: center; gap: 6px; } .shead b { flex: 1; font-size: 18px; color: var(--z); }
+.btn { min-width: 44px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; text-align: center; background: var(--cell); }
+.btn.main { background: var(--z); color: var(--on); border-color: var(--z); font-weight: 700; }
+textarea, #frogfield { width: 100%; flex: 1; font: 17px/1.5 var(--sans); color: var(--pen); background: var(--cell); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: none; outline: none; }
+#frogfield { flex: none; min-height: 48px; font-weight: 700; }
+textarea:focus, #frogfield:focus { border-color: var(--z); }
+.sfoot { display: flex; align-items: center; gap: 10px; } .sfoot span { color: var(--quiet); font-size: 14px; }
+
+/* 很矮的小工具：只留日期列和九宮的標題、第一行 */
+@media (max-height: 300px) { .frog { display: none; } .cell h2 small { display: none; } }

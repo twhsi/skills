@@ -11,7 +11,12 @@ const SLOTS = [["晨間", "06–09", 6, 9], ["上午", "09–12", 9, 12], ["中�
 const ORDER = [0, 1, 2, 3, 5, 6, 7]; // 時間順序
 const WD = "日一二三四五六";
 const MARK = /^\s*[-*] \[( |x|X)\] ?(.*)$/;
-const demo = new URLSearchParams(location.search).get("demo") === "1";
+const q = new URLSearchParams(location.search), demo = q.get("demo") === "1";
+// 桌面小工具：?w=large（大型）。小工具裡不能打字，只顯示；pb= 下緣留給 Widget Web 工具列的高度（px）。
+// ?frame=1 或 #widget：在一般畫面裡畫出大型小工具的外框，方便預覽。
+const widget = q.has("w") || location.hash === "#widget", framed = q.get("frame") === "1" || location.hash === "#widget";
+if (widget) { document.documentElement.dataset.w = q.get("w") || "large"; const pb = +q.get("pb"); if (q.has("pb") && pb >= 0 && pb <= 120) document.documentElement.style.setProperty("--pb", pb + "px"); }
+if (framed) document.documentElement.dataset.frame = "";
 let demoDocs = null;
 
 try { const p = localStorage.getItem(PREFIX + "paper"); if (p === "dark" || p === "clean") document.documentElement.dataset.paper = p; } catch { /* 用米紙 */ }
@@ -58,18 +63,19 @@ function draw() {
   $("#clock").textContent = `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}${demo ? "・示範" : ""}`;
   $("#frog").classList.toggle("done", d.fd);
   $("#frogbox").setAttribute("aria-checked", d.fd);
-  $("#frogtext").textContent = d.f || "點這裡寫今天的青蛙";
+  $("#frogtext").textContent = d.f || (widget ? "今天的青蛙還沒寫" : "點這裡寫今天的青蛙");
   $("#frogtext").classList.toggle("ph", !d.f);
   const n = nextTimed(d), mins = dt.getHours() * 60 + dt.getMinutes();
   let next = "";
   if (n) { const left = n.at - mins, hm = `${String(Math.floor(n.at / 60)).padStart(2, "0")}:${String(n.at % 60).padStart(2, "0")}`; next = `<b>下一件</b><span class="nl">${esc(n.line)}</span><i>${left < 60 ? (left ? `${left} 分後` : "現在") : `${Math.floor(left / 60)} 小時${left % 60 ? ` ${left % 60} 分` : ""}後`}</i>`; if (!n.line.includes(hm)) next = next.replace("<b>下一件</b>", `<b>下一件 ${hm}</b>`); }
-  else if (now !== null) { const first = d.c[now].split("\n").find((l) => l.trim() && !(l.match(MARK)?.[1] ?? " ").trim()); next = first ? `<b>現在・${SLOTS[now][0]}</b><span class="nl">${esc(first.replace(MARK, "$2"))}</span>` : `<b>現在・${SLOTS[now][0]}</b><span class="nl ph">這個時段還沒寫</span>`; }
+  else if (now !== null) { const past = (l) => { const m = l.match(/(?:^|[^\d])([01]?\d|2[0-3])[:：]([0-5]\d)(?!\d)/); return m && +m[1] * 60 + +m[2] < mins; };
+    const first = d.c[now].split("\n").find((l) => l.trim() && !(l.match(MARK)?.[1] ?? " ").trim() && !past(l)); next = first ? `<b>現在・${SLOTS[now][0]}</b><span class="nl">${esc(first.replace(MARK, "$2"))}</span>` : (() => { const later = ORDER.slice(ORDER.indexOf(now) + 1).find((i) => d.c[i].trim()); if (later === undefined) return `<b>現在・${SLOTS[now][0]}</b><span class="nl ph">${d.c[now].trim() ? "這個時段的事都過了" : "這個時段還沒寫"}</span>`; const l = d.c[later].split("\n").find((x) => x.trim()); return `<b>接下來・${SLOTS[later][0]} ${SLOTS[later][1].slice(0, 2)}:00</b><span class="nl">${esc(l.replace(MARK, "$2"))}</span>`; })(); }
   else next = `<b>${dt.getHours() >= 21 ? "今天辛苦了" : "早安"}</b><span class="nl ph">${dt.getHours() >= 21 ? "寫幾句日記吧" : "06:00 開始晨間"}</span>`;
   $("#next").innerHTML = next;
   $("#grid").innerHTML = [...Array(9).keys()].map((i) => {
     const [name, time] = SLOTS[i], on = i === now, mid = i === 4;
     const label = mid ? `<span>今日</span><small>${dt.getMonth() + 1}/${dt.getDate()}</small>` : `<span>${name}</span>${time ? `<small>${time}</small>` : ""}`;
-    const hint = empty && ((now ?? 0) === i ? "點這裡，一行寫一件事" : i === 8 ? "晚上回來寫幾句" : "");
+    const hint = !widget && empty && ((now ?? 0) === i ? "點這裡，一行寫一件事" : i === 8 ? "晚上回來寫幾句" : "");
     return `<button type="button" class="cell ${on ? "now" : ""} ${mid ? "mid" : ""} ${i === 8 ? "diary" : ""}" data-cell="${i}" aria-label="${on ? "現在，" : ""}${name}"><h2>${label}${on ? '<em>現在</em>' : ""}</h2><ul>${lines(d.c[i])}${hint ? `<li class="ph">${hint}</li>` : ""}</ul></button>`;
   }).join("");
   // 寫不下的格子，下緣淡出
@@ -115,6 +121,7 @@ text.addEventListener("keydown", (e) => {
 });
 
 document.addEventListener("click", (e) => {
+  if (widget && !framed) return; // 小工具裡點了只會重新整理，不開編輯框
   const box = e.target.closest("[data-line]");
   if (box) { const i = +box.closest("[data-cell]").dataset.cell; change((d) => (d.c[i] = toggleLine(d.c[i], +box.dataset.line))); return draw(); }
   if (e.target.closest("#frogbox")) { change((d) => (d.fd = !d.fd)); return draw(); }

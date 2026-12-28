@@ -2,7 +2,7 @@
 import { fmtDate, addDays, KEY } from "../core.js";
 import { app } from "../kernel/host.js";
 import { store } from "../kernel/store.js";
-import { $, esc, icon, FROG, MARK } from "../kernel/dom.js";
+import { $, esc, icon, FROG, MARK, prefs } from "../kernel/dom.js";
 import { ui, docKey, doc, cell, step, go, render, markMore, dropHints, textOf } from "../kernel/view.js";
 
 export const SLOTS = [["晨間", "06–09"], ["上午", "09–12"], ["中午", "12–13"], ["下午一", "13–15"], ["今日", ""], ["下午二", "15–18"], ["傍晚", "18–19"], ["晚上", "19–21"], ["日記", "自由書寫"]];
@@ -10,6 +10,8 @@ export const WD = "日一二三四五六";
 export const today = () => fmtDate(new Date());
 export const dayName = (id) => (id === today() ? "今日" : "當日");
 let shownToday = today();
+/** 「今天的青蛙」預設不顯示，在「工具」裡打開。隱藏時內容仍然留著，備份也照樣包含。 */
+export const frogOn = () => prefs.get("frog") === "1";
 
 /** 現在是哪個時段；21:00–06:00 沒有。 */
 function nowSlot() {
@@ -46,7 +48,7 @@ const chapter = {
   start: () => (ui.id === today() && nowSlot()) || "4",
   text: (sel) => doc().c[+sel],
   put(d, sel, text) { d.c[+sel] = text; },
-  written: () => { const d = doc(); return !!d.f || d.c.some((t) => t.trim()); },
+  written: () => { const d = doc(); return (frogOn() && !!d.f) || d.c.some((t) => t.trim()); },
   /** 整頁還沒寫時，在格子裡放一句引導。只畫出來，不存。 */
   hint(sel) {
     if (this.written()) return "";
@@ -60,7 +62,7 @@ const chapter = {
   left() {
     const d = doc(), who = ui.id === today() ? "今天" : "當天";
     return `${head()}<div class="fill">
-      <div class="today ${d.fd ? "done" : ""}"><label class="tick"><input type="checkbox" id="frogdone" ${d.fd ? "checked" : ""} aria-label="青蛙吃掉了"></label>${FROG}<input type="text" id="frogtext" value="${esc(d.f)}" maxlength="200" aria-label="${who}的青蛙" placeholder="${who}的青蛙：最該先做的事"></div>
+      ${frogOn() ? `<div class="today ${d.fd ? "done" : ""}"><label class="tick"><input type="checkbox" id="frogdone" ${d.fd ? "checked" : ""} aria-label="青蛙吃掉了"></label>${FROG}<input type="text" id="frogtext" value="${esc(d.f)}" maxlength="200" aria-label="${who}的青蛙" placeholder="${who}的青蛙：最該先做的事"></div>` : ""}
       <div class="grid day">${this.order().map((s) => this.cell(s)).join("")}</div></div>`;
   },
   note(sel) {
@@ -69,12 +71,12 @@ const chapter = {
   },
   markdown() {
     const d = doc();
-    return `# ${ui.id}\n\n${d.f ? `- [${d.fd ? "x" : " "}] 青蛙：${d.f}\n\n` : ""}` + [0, 1, 2, 3, 5, 6, 7, 4, 8].filter((i) => d.c[i].trim()).map((i) => `## ${i === 4 ? dayName(ui.id) : SLOTS[i].join(" ").trim()}\n\n${d.c[i].trim()}\n`).join("\n");
+    return `# ${ui.id}\n\n${frogOn() && d.f ? `- [${d.fd ? "x" : " "}] 青蛙：${d.f}\n\n` : ""}` + [0, 1, 2, 3, 5, 6, 7, 4, 8].filter((i) => d.c[i].trim()).map((i) => `## ${i === 4 ? dayName(ui.id) : SLOTS[i].join(" ").trim()}\n\n${d.c[i].trim()}\n`).join("\n");
   },
   type: "day",
   find(id, d, hit) {
     const date = id.replace(/-/g, "/");
-    hit(d.f, "day/" + id, date + "・青蛙", { at: "frogtext" });
+    if (frogOn()) hit(d.f, "day/" + id, date + "・青蛙", { at: "frogtext" });
     d.c.forEach((t, i) => hit(t, "day/" + id, `${date}・${i === 4 ? dayName(id) : SLOTS[i][0]}`, { sel: String(i) }));
   },
 };
@@ -103,6 +105,13 @@ export default {
   setup() {
     app.chapter(chapter);
     app.on("counted", drawProgress);
+    app.tool({ group: "look", html: () => `<div class="pick"><span>今天的青蛙</span><div class="seg">${[["", "隱藏"], ["1", "顯示"]].map(([v, name]) => `<button data-set-frog="${v}" aria-pressed="${frogOn() === !!v}">${name}</button>`).join("")}</div></div>` });
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-set-frog]"); if (!b) return;
+      prefs.set("frog", b.dataset.setFrog);
+      document.querySelectorAll("[data-set-frog]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      render();
+    });
     document.addEventListener("input", (e) => {
       const t = e.target; if (t.id !== "frogtext") return;
       store.change(docKey(), (d) => (d.f = t.value), docKey() + t.id); dropHints();

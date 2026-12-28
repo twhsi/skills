@@ -5,7 +5,7 @@ import { store } from "../kernel/store.js";
 import { esc, narrow, FROG } from "../kernel/dom.js";
 import { ui, docKey, doc, cell, step, go } from "../kernel/view.js";
 import { nine, addr, board, headLine, findTree } from "../kernel/nine.js";
-import { SLOTS, WD, today, dayName } from "./day.js";
+import { SLOTS, WD, today, dayName, frogOn } from "./day.js";
 
 export const DOMAINS = { "1": "本週最重要的事", "1.6": "健康", "1.3": "工作", "1.7": "財務", "1.2": "家庭", "1.4": "社群", "1.5": "內在", "1.1": "學習", "1.8": "休閒" };
 const SIX = ["我的收件匣清空了嗎？", "我留下了哪些值得記住的生命片段？", "下週最重要的專案與行動是什麼？", "我的行動是否正在實現年度目標？", "這一週是否讓我更接近理想人生？", "我與重要的人，關係是否更加深厚？"];
@@ -23,7 +23,7 @@ function plan() {
       const m = l.match(/^\s*[-*] \[( |x|X)\] ?(.*)$/);
       return `<div class="${m && m[1] !== " " ? "done" : ""}"><span class="slot">${n ? "" : s === 4 ? dayName(date) : SLOTS[s][0]}</span><span>${esc(m ? m[2] : l)}</span></div>`;
     }));
-    const frog = d.f ? `<div class="frogline ${d.fd ? "done" : ""}"><span class="slot">${FROG}<span class="sr">青蛙${d.fd ? "，吃掉了" : ""}</span></span><strong>${esc(d.f)}</strong></div>` : "";
+    const frog = frogOn() && d.f ? `<div class="frogline ${d.fd ? "done" : ""}"><span class="slot">${FROG}<span class="sr">青蛙${d.fd ? "，吃掉了" : ""}</span></span><strong>${esc(d.f)}</strong></div>` : "";
     const body = frog + items.join("") + (d.c[8].trim() ? '<div class="ghost"><span class="slot">日記</span><span>已寫</span></div>' : "");
     return `<div class="cell ${now ? "now" : ""}"><button class="hit" data-day="${date}" aria-label="打開 ${md} 週${wd}${now ? "，今天" : ""}"></button><h2>週${wd} <small>${md}</small></h2><span class="tag">今天</span><div class="body">${body || (days() ? '<span class="ghost">還沒寫</span>' : "")}</div><div class="foot"><span class="rest">還有…</span></div></div>`;
   };
@@ -34,7 +34,7 @@ function plan() {
 function sixPage() {
   const d = doc(), week = [...Array(7)].map((_, i) => store.get("day:" + addDays(weekStart(ui.id), i)));
   const facts = ["先把待辦、訊息和便條看過一遍。", `這一週寫了 ${week.filter((x) => x.c[8].trim()).length} 天日記。`, `本週目標寫了 ${full(d.goals).length} 項。`,
-    "對照「年」的八個領域。", `這一週吃掉 ${week.filter((x) => x.f && x.fd).length} 隻青蛙。`, "想想這週一起做事的人。"];
+    "對照「年」的八個領域。", frogOn() ? `這一週吃掉 ${week.filter((x) => x.f && x.fd).length} 隻青蛙。` : "翻到「百年」，看看自己寫下的方向。", "想想這週一起做事的人。"];
   return `<div class="six">${SIX.map((q, i) => `<section><h2><small>${STRINGS[i]}</small>${q}</h2><p>${facts[i]}</p><textarea id="six${i}" data-six="${i}" aria-label="${q}" placeholder="寫下回答">${esc(d.six[i].a)}</textarea>
     <div class="rate"><span>評分</span>${[1, 2, 3, 4, 5].map((s) => `<button data-rate="${i}-${s}" aria-pressed="${d.six[i].s === s}" aria-label="${s} 分">${s}</button>`).join("")}</div></section>`).join("")}</div>`;
 }

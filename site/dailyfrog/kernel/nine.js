@@ -46,7 +46,9 @@ export const nine = {
   hint(sel) { return sel !== "1" || this.written() ? "" : this.first; },
   cell(sel) {
     const n = node(sel), up = sel === ui.root, count = up ? 0 : kids(sel);
-    const foot = !up && canOpen(sel) ? `<button class="corner ${count ? "full" : ""}" data-enter="${sel}" aria-label="展開「${esc(n.t || "空白格")}」的九宮${count ? `，已寫 ${count} 格` : ""}">${count ? icon("nine") : ""}展開${count ? ` ${count} 格` : ""}${icon("next")}</button>` : "";
+    // 有滑鼠時，「展開」移到格子上才出現；裡面寫過的格子一直留著小九宮
+    const foot = up ? (sel === "1" ? "" : `<button class="corner back" data-enter="${parentAddr(sel)}" aria-label="返回上一層">${icon("prev")}返回</button>`)
+      : canOpen(sel) ? `<button class="corner ${count ? "full" : ""}" data-enter="${sel}" aria-label="展開「${esc(n.t || "空白格")}」的九宮${count ? `，已寫 ${count} 格` : ""}"><span class="go">展開${count ? ` ${count} 格` : ""}${icon("next")}</span>${count ? icon("nine") : ""}</button>` : "";
     return cell(sel, esc(n.t), n.b, { foot, cls: up ? "mid" : "", attrs: paint(sel, areaOf(sel)) });
   },
   note(sel) {

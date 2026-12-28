@@ -33,6 +33,7 @@ let usable = true;
 try { await store.connect(demo ? demoBackend : localBackend); } catch { usable = false; }
 
 if (demo) {
+  $(".top .save").hidden = true; // 示範內容不用備份
   $("#notice p").innerHTML = '<span class="wide-only">這些內容是虛構的示範，可以隨意修改。</span><span class="narrow-only">示範內容，離開後不會保存</span>';
   $("#notice div").innerHTML = '<button class="btn" data-act="leavedemo">寫自己的</button>';
 }

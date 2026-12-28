@@ -87,11 +87,11 @@ export function cell(sel, title, text, o = {}) {
   return `<div class="cell ${o.cls ?? ""} ${o.now ? "now" : ""} ${on ? "on" : ""}" data-cell="${sel}"${o.attrs ?? ""}><button class="hit" data-hit="${sel}" data-name="${label}" aria-label="${o.now ? "現在，" : ""}${label}" ${on ? 'aria-current="true"' : ""}></button><h2>${title}</h2>${o.tag ? `<span class="tag">${o.tag}</span>` : ""}<div class="body">${lines(text, o.dots)}${tip ? `<p class="hint">${tip}</p>` : ""}</div><div class="foot"><span class="rest">還有…</span>${o.foot ?? ""}</div></div>`;
 }
 /** 換日、換週、換年共用：回到現在、上一個、下一個。 */
-export const step = (prev, next, what, back = "", backTo = "") => `<div class="step">${back ? `<button class="btn" data-go="${backTo}">${back}</button>` : ""}<button class="btn plain sq" data-nav="prev" data-go="${prev}" aria-label="上一${what}">${icon("prev")}</button><button class="btn plain sq" data-nav="next" data-go="${next}" aria-label="下一${what}">${icon("next")}</button></div>`;
+export const step = (prev, next, what, back = "", backTo = "") => `<div class="step">${back ? `<button class="btn" data-go="${backTo}">${back}</button>` : ""}<button class="btn plain sq" data-nav="prev" data-go="${prev}" aria-label="上一${what}" title="上一${what}">${icon("prev")}</button><button class="btn plain sq" data-nav="next" data-go="${next}" aria-label="下一${what}" title="下一${what}">${icon("next")}</button></div>`;
 
 function notePage() {
   const sel = ui.sel, i = chapter().order().indexOf(sel), n = chapter().note(sel);
-  const nav = i < 0 ? "" : `<button class="btn plain sq" data-step="-1" data-nav="up" aria-label="上一格">${icon("prev")}</button><button class="btn plain sq" data-step="1" data-nav="down" aria-label="下一格">${icon("next")}</button>`;
+  const nav = i < 0 ? "" : `<button class="btn plain sq" data-step="-1" data-nav="up" aria-label="上一格" title="上一格">${icon("up")}</button><button class="btn plain sq" data-step="1" data-nav="down" aria-label="下一格" title="下一格">${icon("down")}</button>`;
   return `<div class="notehead"${n.attrs ?? ""}><div class="where">${n.where}${nav}<button class="btn main close" id="close">完成</button></div>${n.title ?? ""}</div><div class="sheet"><textarea id="text" aria-label="內容" placeholder="${n.placeholder ?? "一行寫一件事"}">${esc("\n" + textOf(sel))}</textarea><div id="mirror" class="mirror" aria-hidden="true"></div></div><div class="acts"><button class="btn" data-act="check"><span class="box"></span>勾選項</button>${n.more ?? ""}</div>`;
 }
 /** 左緣是章節的索引標籤，右緣是這一章裡的小標籤（窄畫面分別在下緣和上緣）。 */

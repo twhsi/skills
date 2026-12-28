@@ -126,7 +126,7 @@ body > .top { grid-area: 1 / 1; } body > .notice { grid-area: 2 / 1; } body > .b
   .tabs button { writing-mode: vertical-rl; letter-spacing: .12em; min-height: 64px; max-height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 14px; }
   .tabs .i { display: none; }
   @media (max-height: 540px) { #tone { display: none; } } /* 太矮時不疊到標籤，「工具」裡也能換紙 */
-  #chapters button { width: 50px; flex: 0 1 64px; padding: 10px 18px 10px 6px; border-radius: 9px 0 0 9px; }
+  #chapters button { width: 50px; flex: 0 1 auto; padding: 10px 18px 10px 6px; border-radius: 9px 0 0 9px; }
   #chapters button:hover { width: 54px; }
   #chapters button[aria-current] { width: 60px; padding-right: 20px; }
   #marks button { width: 50px; padding: 10px 6px 10px 18px; border-radius: 0 9px 9px 0; }
@@ -433,8 +433,13 @@ dialog[open]:has(#q) { display: flex; flex-direction: column; overflow: hidden; 
 /* 預設是「工整」（芫荽），好讀；「連筆」是羽毛筆的草寫，在「工具」裡換。字型檔和大小比例在 fonts/fonts.css。
    字型裡沒有的罕用字用下面的黑體補，縮到看起來一樣大 */
 @font-face { font-family: "Dailyfrog Rest"; src: local("Noto Sans TC"), local("Noto Sans CJK TC"), local("PingFang TC"), local("PingFangTC-Regular"), local("Microsoft JhengHei UI"), local("Microsoft JhengHei"); size-adjust: 75%; }
-:root[data-font=hand] { --hand: "Dailyfrog Read", "Dailyfrog Rest", var(--sans); --title: "Dailyfrog Quill", var(--hand); --pen: #3b2413; --nib: .3px; }
-:root[data-face=run] { --hand: "Dailyfrog Hand", "Dailyfrog Rest", var(--sans); --nib: .35px; }
+:root[data-font=hand] { --hand: "Dailyfrog Read", "Dailyfrog Hans", "Dailyfrog Rest", var(--sans); --title: "Dailyfrog Quill", var(--hand); --pen: #3b2413; --nib: .3px; }
+:root[data-face=run] { --hand: "Dailyfrog Hand", "Dailyfrog Read", "Dailyfrog Hans", "Dailyfrog Rest", var(--sans); --nib: .35px; }
+/* 簡體介面整頁用同一套簡體字形；繁體裡夾簡體字時，由同源、同大小的文楷補 */
+/* 日文的「、。」在左下角；芫荽的在正中間（繁體寫法），所以標點另外從文楷拿 */
+@font-face { font-family: "Dailyfrog Stops"; src: url("fonts/hans-08.woff2") format("woff2"); font-display: swap; size-adjust:83%; unicode-range: U+3001-3002; }
+:root[data-font=hand]:lang(ja) { --hand: "Dailyfrog Stops", "Dailyfrog Read", "Dailyfrog Hans", "Dailyfrog Rest", var(--sans); }
+:root[data-font=hand]:lang(zh-Hans) { --hand: "Dailyfrog Hans", "Dailyfrog Read", "Dailyfrog Rest", var(--sans); }
 :root[data-font=hand][data-paper=dark] { --pen: #f0e2bf; --nib: .2px; }
 [data-font=hand] :is(.body, .hint, .cell h2, .block button, .sheet > *, .six textarea, .note input[type=text], .today input[type=text]) { font-family: var(--hand); -webkit-text-stroke: var(--nib) currentColor; }
 [data-font=hand] :is(h1, dialog h2, .note .where h2) { font-family: var(--title); -webkit-text-stroke: .5px currentColor; font-weight: 400; letter-spacing: .03em; }
@@ -494,3 +499,25 @@ dialog[open]:has(#q) { display: flex; flex-direction: column; overflow: hidden; 
 .block button[data-c] { background: color-mix(in srgb, var(--k) 14%, transparent); }
 .cell.menu-on, .block button.menu-on { outline: 2px dashed var(--z); outline-offset: -3px; }
 .grid.tree .cell .hit, .g81 button { -webkit-touch-callout: none; }
+
+/* 視覺年計劃：攤開兩頁，一頁一年 */
+.visual { flex: 1; min-height: 0; display: grid; gap: 18px; }
+.visual figure { margin: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.visual figcaption { display: flex; align-items: center; gap: 8px; min-height: 40px; } .visual figcaption h2 { margin: 0 auto 0 0; font: 700 18px/1.2 var(--sans); color: var(--z); }
+.pic { flex: 1; min-height: 0; border: 0; padding: 0; background: none; border-radius: 4px; display: grid; place-items: center; overflow: hidden; cursor: zoom-in; }
+.pic img { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 4px; box-shadow: 0 1px 5px var(--shade); }
+.pic.none { border: 1.5px dashed var(--ctl); place-content: center; gap: 6px; cursor: pointer; color: var(--ink2); min-height: 200px; } .pic.none:hover, .over .pic.none { border-color: var(--z); background: color-mix(in srgb, var(--z) 7%, transparent); }
+.pic.none b { font-size: 16px; color: var(--ink); } .over .pic { outline: 2px solid var(--z); outline-offset: 2px; }
+dialog:has(.big) { width: auto; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); padding: 12px; } .big { display: block; max-width: 100%; max-height: calc(100dvh - 110px); border-radius: 3px; }
+@media (width > 860px) { .visual { grid-template-columns: calc(55.5% - 30px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 64px; } }
+@media (max-width: 860px) { .visual figure { min-height: auto; } .pic { flex: none; } .pic img { width: 100%; } }
+@media print { .visual { display: block; } .visual figure { break-inside: avoid; margin-bottom: 12px; } .visual .btn, .pic.none { display: none; } .pic img { max-height: 40vh; box-shadow: none; } }
+
+/* 介面語言換印刷字；手寫字見上面的 --hand */
+:root:lang(zh-Hans) { --sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", var(--sans); }
+:root:lang(ja) { --sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", var(--sans); }
+.langs { flex-wrap: wrap; }
+@media (max-width: 519px) { .langs .seg { width: 100%; } .langs .seg button { flex: 1 1 auto; padding-inline: 4px; } }
+:root:lang(en) :is(.body, .cell h2) { hyphens: auto; } /* 英文長單字在窄格子裡用連字號斷開 */
+@media (max-width: 860px) { :root:lang(ja) #chapters button { font-size: 11px; letter-spacing: -.02em; } }
+@media (max-width: 519px) { .pick .seg button { padding-inline: 10px; } }

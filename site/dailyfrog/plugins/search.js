@@ -3,6 +3,7 @@ import { app } from "../kernel/host.js";
 import { store } from "../kernel/store.js";
 import { $, esc, MARK } from "../kernel/dom.js";
 import { dialog } from "../kernel/view.js";
+import { t } from "../kernel/i18n.js";
 
 function run(q) {
   q = q.trim().toLowerCase();
@@ -13,10 +14,10 @@ function run(q) {
     if (i >= 0) out.push([hash, label, [text.slice(Math.max(0, i - 15), i), text.slice(i, i + q.length), text.slice(i + q.length, i + 50)], to]);
   };
   if (q) for (const [key, d] of store.docs) { const [type, id = ""] = key.split(":"); finders[type]?.find(id, d, hit); }
-  $("#found").innerHTML = out.slice(0, 50).map(([h, l, [x, y, z], to]) => `<button data-go="${h}" data-to="${esc(JSON.stringify({ ...to, found: true }))}">${esc(x)}<mark>${esc(y)}</mark>${esc(z)}<small>${esc(l)}</small></button>`).join("") || (q ? "<p>找不到。</p>" : "");
+  $("#found").innerHTML = out.slice(0, 50).map(([h, l, [x, y, z], to]) => `<button data-go="${h}" data-to="${esc(JSON.stringify({ ...to, found: true }))}">${esc(x)}<mark>${esc(y)}</mark>${esc(z)}<small>${esc(l)}</small></button>`).join("") || (q ? `<p>${t("找不到。")}</p>` : "");
 }
 function open() {
-  dialog(`<h2>搜尋</h2><input type="search" id="q" aria-label="搜尋內容" placeholder="搜尋所有頁面"><div class="list" id="found"></div><div class="bar"><button class="btn" data-act="closedialog">關閉</button></div>`);
+  dialog(`<h2>${t("搜尋")}</h2><input type="search" id="q" aria-label="${t("搜尋內容")}" placeholder="${t("搜尋所有頁面")}"><div class="list" id="found"></div><div class="bar"><button class="btn" data-act="closedialog">${t("關閉")}</button></div>`);
   $("#q").focus();
 }
 export default {

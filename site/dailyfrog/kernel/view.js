@@ -15,6 +15,7 @@ import { toggleLine } from "../core.js";
 import { app } from "./host.js";
 import { store } from "./store.js";
 import { $, esc, icon, root, narrow } from "./dom.js";
+import { t } from "./i18n.js";
 import { mirror } from "./editor.js";
 
 export const ui = { ch: "", id: "", page: "", root: "1", sel: "", all: false, open: false };
@@ -79,27 +80,27 @@ export function lines(text, dots) {
   const all = text.split("\n");
   return (printing || chapter().rows?.() ? all : all.slice(0, 80)).map((l, i) => {
     const m = l.match(/^\s*[-*] \[( |x|X)\] ?(.*)$/);
-    if (m) { const on = m[1] !== " "; return `<div class="item ${on ? "done" : ""}"><label class="tick"><input type="checkbox" data-line="${i}" ${on ? "checked" : ""} aria-label="${esc(m[2] || "勾選項")}"></label><span>${esc(m[2])}</span></div>`; }
+    if (m) { const on = m[1] !== " "; return `<div class="item ${on ? "done" : ""}"><label class="tick"><input type="checkbox" data-line="${i}" ${on ? "checked" : ""} aria-label="${esc(m[2] || t("勾選項"))}"></label><span>${esc(m[2])}</span></div>`; }
     return l.trim() ? `<div class="${dots ? "dot" : ""}"><span>${esc(l)}</span></div>` : "";
   }).join("");
 }
 /** 一格的外殼。o：{ dots, foot, cls, attrs, now, tag } */
 export function cell(sel, title, text, o = {}) {
-  const label = title.replace(/<[^>]+>/g, " ").trim() || "空白格", tip = text.trim() ? "" : chapter().hint?.(sel) ?? "", on = ui.sel === sel;
-  return `<div class="cell ${o.cls ?? ""} ${o.now ? "now" : ""} ${on ? "on" : ""}" data-cell="${sel}"${o.attrs ?? ""}><button class="hit" data-hit="${sel}" data-name="${label}" aria-label="${o.now ? "現在，" : ""}${label}" ${on ? 'aria-current="true"' : ""}></button><h2>${title}</h2>${o.tag ? `<span class="tag">${o.tag}</span>` : ""}<div class="body">${lines(text, o.dots)}${tip ? `<p class="hint">${tip}</p>` : ""}</div><div class="foot"><span class="rest">還有…</span>${o.foot ?? ""}</div></div>`;
+  const label = title.replace(/<[^>]+>/g, " ").trim() || t("空白格"), tip = text.trim() ? "" : chapter().hint?.(sel) ?? "", on = ui.sel === sel;
+  return `<div class="cell ${o.cls ?? ""} ${o.now ? "now" : ""} ${on ? "on" : ""}" data-cell="${sel}"${o.attrs ?? ""}><button class="hit" data-hit="${sel}" data-name="${label}" aria-label="${o.now ? t("現在，") : ""}${label}" ${on ? 'aria-current="true"' : ""}></button><h2>${title}</h2>${o.tag ? `<span class="tag">${o.tag}</span>` : ""}<div class="body">${lines(text, o.dots)}${tip ? `<p class="hint">${tip}</p>` : ""}</div><div class="foot"><span class="rest">${t("還有…")}</span>${o.foot ?? ""}</div></div>`;
 }
 /** 換日、換週、換年共用：回到現在、上一個、下一個。 */
-export const step = (prev, next, what, back = "", backTo = "") => `<div class="step">${back ? `<button class="btn" data-go="${backTo}">${back}</button>` : ""}<button class="btn plain sq" data-nav="prev" data-go="${prev}" aria-label="上一${what}" title="上一${what}">${icon("prev")}</button><button class="btn plain sq" data-nav="next" data-go="${next}" aria-label="下一${what}" title="下一${what}">${icon("next")}</button></div>`;
+export const step = (prev, next, what, back = "", backTo = "") => `<div class="step">${back ? `<button class="btn" data-go="${backTo}">${back}</button>` : ""}<button class="btn plain sq" data-nav="prev" data-go="${prev}" aria-label="${t("上一" + what)}" title="${t("上一" + what)}">${icon("prev")}</button><button class="btn plain sq" data-nav="next" data-go="${next}" aria-label="${t("下一" + what)}" title="${t("下一" + what)}">${icon("next")}</button></div>`;
 
 function notePage() {
   const sel = ui.sel, i = chapter().order().indexOf(sel), n = chapter().note(sel);
-  const nav = i < 0 ? "" : `<button class="btn plain sq" data-step="-1" data-nav="up" aria-label="上一格" title="上一格">${icon("up")}</button><button class="btn plain sq" data-step="1" data-nav="down" aria-label="下一格" title="下一格">${icon("down")}</button>`;
-  return `<div class="notehead"${n.attrs ?? ""}><div class="where">${n.where}${nav}<button class="btn main close" id="close">完成</button></div>${n.title ?? ""}</div><div class="sheet"><textarea id="text" aria-label="內容" placeholder="${n.placeholder ?? "一行寫一件事"}">${esc("\n" + textOf(sel))}</textarea><div id="mirror" class="mirror" aria-hidden="true"></div></div><div class="acts"><button class="btn" data-act="check"><span class="box"></span>勾選項</button>${n.more ?? ""}</div>`;
+  const nav = i < 0 ? "" : `<button class="btn plain sq" data-step="-1" data-nav="up" aria-label="${t("上一格")}" title="${t("上一格")}">${icon("up")}</button><button class="btn plain sq" data-step="1" data-nav="down" aria-label="${t("下一格")}" title="${t("下一格")}">${icon("down")}</button>`;
+  return `<div class="notehead"${n.attrs ?? ""}><div class="where">${n.where}${nav}<button class="btn main close" id="close">${t("完成")}</button></div>${n.title ?? ""}</div><div class="sheet"><textarea id="text" aria-label="${t("內容")}" placeholder="${n.placeholder ?? t("一行寫一件事")}">${esc("\n" + textOf(sel))}</textarea><div id="mirror" class="mirror" aria-hidden="true"></div></div><div class="acts"><button class="btn" data-act="check"><span class="box"></span>${t("勾選項")}</button>${n.more ?? ""}</div>`;
 }
 /** 左緣是章節的索引標籤，右緣是這一章裡的小標籤（窄畫面分別在下緣和上緣）。 */
 export function drawNav() {
   const nav = $("#chapters"), row = $("#marks"), x = [nav.scrollLeft, nav.scrollTop, row.scrollLeft, row.scrollTop], pages = chapter().pages?.() ?? [], at = docKey() + ui.page;
-  nav.innerHTML = [...app.chapters.values()].map((c) => `<button data-ch="${c.id}" ${ui.ch === c.id ? 'aria-current="page"' : ""}>${icon(c.icon ?? c.id)}<span>${c.name}</span></button>`).join("");
+  nav.innerHTML = [...app.chapters.values()].map((c) => `<button data-ch="${c.id}" ${ui.ch === c.id ? 'aria-current="page"' : ""}>${icon(c.icon ?? c.id)}<span>${t(c.name)}</span></button>`).join("");
   row.innerHTML = pages.map((p) => p.act ? `<button class="add" data-act="${p.act}" aria-label="${esc(p.label)}" title="${esc(p.label)}"><span>${p.short}</span></button>` : `<button data-go="${p.go}" title="${esc(p.label)}" ${p.on ? 'aria-current="page"' : ""}><span>${esc(p.label)}</span></button>`).join("");
   row.hidden = !pages.length;
   [nav.scrollLeft, nav.scrollTop, row.scrollLeft, row.scrollTop] = x;
@@ -234,7 +235,7 @@ export function listen() {
 
 /* ---------- 狀態、提示、對話框 ---------- */
 export function status() {
-  const el = $("#status"), [long, short] = store.failed ? ["存不進去，請先下載備份", "存不進去，請備份"] : store.backend.label;
+  const el = $("#status"), [long, short] = store.failed ? [t("存不進去，請先下載備份"), t("存不進去，請備份")] : store.backend.label;
   el.className = "status" + (store.failed ? " bad" : "");
   if (el.dataset.now !== long) { el.dataset.now = long; el.innerHTML = `<span class="wide-only">${long}</span><span class="narrow-only">${short}</span>`; }
 }
@@ -242,13 +243,13 @@ let toastTimer;
 export function toast(msg, canUndo) {
   const el = $("#toast");
 
-  el.innerHTML = `<span>${esc(msg)}</span>${canUndo ? '<button data-act="undo">復原</button>' : "<span></span>"}`;
+  el.innerHTML = `<span>${esc(msg)}</span>${canUndo ? `<button data-act="undo">${t("復原")}</button>` : "<span></span>"}`;
   el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), canUndo ? 8000 : 3000);
 }
 export function dialog(html) { const d = $("#dialog"); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; }
 export const closeDialog = () => $("#dialog").open && $("#dialog").close();
 export function undo() {
-  if (!store.undo()) return toast("沒有可以復原的動作");
+  if (!store.undo()) return toast(t("沒有可以復原的動作"));
   chapter().fix?.();
-  render(); hitOf(ui.sel)?.focus(); toast("已復原");
+  render(); hitOf(ui.sel)?.focus(); toast(t("已復原"));
 }

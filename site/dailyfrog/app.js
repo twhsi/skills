@@ -3,6 +3,7 @@
 import { app } from "./kernel/host.js";
 import { store } from "./kernel/store.js";
 import { $, root, prefs } from "./kernel/dom.js";
+import { t } from "./kernel/i18n.js";
 import { listen, readHash, render, status } from "./kernel/view.js";
 import { listenEditor } from "./kernel/editor.js";
 import { listenNine } from "./kernel/nine.js";
@@ -11,6 +12,7 @@ import { demoBackend } from "./plugins/storage-demo.js";
 import day from "./plugins/day.js";
 import week from "./plugins/week.js";
 import project from "./plugins/project.js";
+import visual from "./plugins/visual.js";
 import yearLife from "./plugins/year-life.js";
 import tools from "./plugins/tools.js";
 import papers from "./plugins/papers.js";
@@ -24,8 +26,13 @@ import cellmenu from "./plugins/cellmenu.js";
 
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 
+// index.html 裡固定的文字：data-t 換內文，data-tl 換 aria-label
+document.title = t(document.title);
+document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.textContent)));
+document.querySelectorAll("[data-tl]").forEach((e) => e.setAttribute("aria-label", t(e.getAttribute("aria-label"))));
+
 listen(); listenEditor(); listenNine();
-app.use(day, week, project, yearLife, tools, papers, lettering, search, backup, motion, cellmenu);
+app.use(day, week, project, visual, yearLife, tools, papers, lettering, search, backup, motion, cellmenu);
 // 沒裝的插件，頁首就不留它的按鈕
 document.querySelectorAll(".top [data-act], #tone").forEach((b) => (b.hidden = !app.acts[b.dataset.act]));
 
@@ -34,8 +41,8 @@ try { await store.connect(demo ? demoBackend : localBackend); } catch { usable =
 
 if (demo) {
   $(".top .save").hidden = true; // 示範內容不用備份
-  $("#notice p").innerHTML = '<span class="wide-only">這些內容是虛構的示範，可以隨意修改。</span><span class="narrow-only">示範內容，離開後不會保存</span>';
-  $("#notice div").innerHTML = '<button class="btn" data-act="leavedemo">寫自己的</button>';
+  $("#notice p").innerHTML = `<span class="wide-only">${t("這些內容是虛構的示範，可以隨意修改。")}</span><span class="narrow-only">${t("示範內容，離開後不會保存")}</span>`;
+  $("#notice div").innerHTML = `<button class="btn" data-act="leavedemo">${t("寫自己的")}</button>`;
 }
 $("#notice").hidden = !demo && !!prefs.get("seen");
 if (usable && !demo) navigator.storage?.persist?.().catch(() => {});

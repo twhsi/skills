@@ -6,14 +6,15 @@ import { store } from "../kernel/store.js";
 import { $, esc } from "../kernel/dom.js";
 import { ui, chapter, docKey, doc, render, select, goRoot, toast, hitOf } from "../kernel/view.js";
 import { node, has, canOpen } from "../kernel/nine.js";
+import { t } from "../kernel/i18n.js";
 
 /** 八種顏色，用的是 app.css 的 --k1…--k8，三種紙色和列印都已調好。照色環排。 */
-const COLORS = [["2", "紅"], ["1", "橙"], ["7", "黃"], ["6", "綠"], ["4", "青"], ["3", "藍"], ["5", "紫"], ["8", "桃紅"]];
+const COLORS = [["2", t("紅")], ["1", t("橙")], ["7", t("黃")], ["6", t("綠")], ["4", t("青")], ["3", t("藍")], ["5", t("紫")], ["8", t("桃紅")]];
 /** 九格的位置，給「交換位置」「移到下一層」的清單用。 */
 const SPOT = ["↖", "↑", "↗", "←", "·", "→", "↙", "↓", "↘"];
 const isAddr = (s) => /^1(\.[1-8])*$/.test(s || "");
 const label = (a) => { const n = node(a); return n.t || n.b.split("\n").find((l) => l.trim())?.replace(/^\s*[-*] \[( |x|X)\] ?/, "") || ""; };
-const name = (a) => label(a) || "空白格";
+const name = (a) => label(a) || t("空白格");
 const spot = (a) => SPOT[childAddrs(parentAddr(a)).indexOf(a)] ?? "";
 const empty = (a) => blankNode(node(a)) && !has(a);
 const count = (tree) => Object.keys(tree).length;
@@ -45,50 +46,50 @@ function change(fn, msg, sel) {
 const acts = {
   async copy(a) {
     const tree = grab(a, true);
-    if (!count(tree)) return toast("這一格是空的");
+    if (!count(tree)) return toast(t("這一格是空的"));
     clip = { tree, from: name(a) };
     const more = count(tree) - (tree["1"] ? 1 : 0);
     await toClipboard(markdown(a));
-    toast(`已複製「${clip.from}」${more ? `和下面 ${more} 格` : ""}，到別格按右鍵就能貼上`);
+    toast(more ? t("已複製「{0}」和下面 {1} 格，到別格按右鍵就能貼上", clip.from, more) : t("已複製「{0}」，到別格按右鍵就能貼上", clip.from));
   },
   paste(a) {
     if (!clip) return;
-    if (!fitsAt(clip.tree, a)) return toast("放不下：貼上後會超過 12 層");
+    if (!fitsAt(clip.tree, a)) return toast(t("放不下：貼上後會超過 12 層"));
     const was = empty(a);
-    change((n) => { dropTree(n, a); putTree(n, a, clip.tree); }, was ? `已貼上「${clip.from}」` : `已用「${clip.from}」取代這一格`);
+    change((n) => { dropTree(n, a); putTree(n, a, clip.tree); }, was ? t("已貼上「{0}」", clip.from) : t("已用「{0}」取代這一格", clip.from));
   },
   append(a) {
     if (!clip) return;
     const r = clip.tree["1"] ?? { t: "", b: "" }, add = [r.t, r.b].filter((s) => s?.trim()).join("\n");
-    if (!add) return toast("複製的那一格沒有文字");
-    change((n) => { const x = node(a); n[a] = { ...x, b: x.b.trim() ? x.b.replace(/\n+$/, "") + "\n" + add : add }; }, `已把「${clip.from}」的內容加到這一格`);
+    if (!add) return toast(t("複製的那一格沒有文字"));
+    change((n) => { const x = node(a); n[a] = { ...x, b: x.b.trim() ? x.b.replace(/\n+$/, "") + "\n" + add : add }; }, t("已把「{0}」的內容加到這一格", clip.from));
   },
   edit(a) { select(a, true); },
   color(a, k) {
-    change((n) => { const x = node(a); delete x.c; if (k) x.c = k; if (blankNode(x) && !k) delete n[a]; else n[a] = x; }, k ? `顏色改成${COLORS.find(([c]) => c === k)[1]}` : "已拿掉顏色");
+    change((n) => { const x = node(a); delete x.c; if (k) x.c = k; if (blankNode(x) && !k) delete n[a]; else n[a] = x; }, k ? t("顏色改成{0}", COLORS.find(([c]) => c === k)[1]) : t("已拿掉顏色"));
   },
   swap(a, b) {
     const x = grab(a), y = grab(b);
-    change((n) => { dropTree(n, a); dropTree(n, b); putTree(n, b, x); putTree(n, a, y); }, `「${name(a)}」和「${name(b)}」交換了位置`, b);
+    change((n) => { dropTree(n, a); dropTree(n, b); putTree(n, b, x); putTree(n, a, y); }, t("「{0}」和「{1}」交換了位置", name(a), name(b)), b);
   },
   down(a, b) {
     const slot = childAddrs(b).find((x) => x !== b && empty(x)), tree = grab(a);
-    if (!slot) return toast(`「${name(b)}」的九宮已經滿了`);
-    if (!fitsAt(tree, slot)) return toast("放不下：移過去會超過 12 層");
+    if (!slot) return toast(t("「{0}」的九宮已經滿了", name(b)));
+    if (!fitsAt(tree, slot)) return toast(t("放不下：移過去會超過 12 層"));
     const what = name(a), where = name(b);
-    change((n) => { dropTree(n, a); putTree(n, slot, tree); }, `「${what}」已移到「${where}」的下一層`, a);
+    change((n) => { dropTree(n, a); putTree(n, slot, tree); }, t("「{0}」已移到「{1}」的下一層", what, where), a);
   },
   up(a) {
     const p = parentAddr(a), g = parentAddr(p), slot = childAddrs(g).find((x) => x !== g && empty(x)), tree = grab(a);
-    if (!slot) return toast("上一層的九宮已經滿了");
+    if (!slot) return toast(t("上一層的九宮已經滿了"));
     const what = name(a);
-    change((n) => { dropTree(n, a); putTree(n, slot, tree); }, `「${what}」已移到上一層`, a);
+    change((n) => { dropTree(n, a); putTree(n, slot, tree); }, t("「{0}」已移到上一層", what), a);
   },
   open(a) { goRoot(a); },
-  async text(a) { toast((await toClipboard(markdown(a))) ? "這一格和下層的文字已複製" : "這個瀏覽器不允許複製"); },
+  async text(a) { toast((await toClipboard(markdown(a))) ? t("這一格和下層的文字已複製") : t("這個瀏覽器不允許複製")); },
   clear(a) {
     const n = count(grab(a));
-    change((t) => dropTree(t, a), `已清空「${name(a)}」${n > 1 ? `和下面 ${n - 1} 格` : ""}`);
+    change((x) => dropTree(x, a), n > 1 ? t("已清空「{0}」和下面 {1} 格", name(a), n - 1) : t("已清空「{0}」", name(a)));
   },
 };
 
@@ -101,31 +102,31 @@ function mainItems(a) {
   const filled = count(grab(a, true)) > 0;
   return [
     `<p class="who">${spot(a) && !mid ? spot(a) + " " : ""}${esc(name(a))}</p>`,
-    item("copy", "複製整格", { note: "連同下面的九宮", off: !filled }),
-    item("paste", clip ? `貼上「${esc(clip.from)}」` : "貼上", { off: !clip, note: clip ? (empty(a) ? "放進這一格" : "取代這一格和它的下層") : "先在別格按「複製整格」" }),
-    item("append", "附加內容到這格", { off: !clip, note: clip ? "只加文字，不動這格原本的內容" : "" }),
-    item("edit", "編輯"),
-    item("colors", "顏色", { more: true }),
+    item("copy", t("複製整格"), { note: t("連同下面的九宮"), off: !filled }),
+    item("paste", clip ? t("貼上「{0}」", esc(clip.from)) : t("貼上"), { off: !clip, note: clip ? (empty(a) ? t("放進這一格") : t("取代這一格和它的下層")) : t("先在別格按「複製整格」") }),
+    item("append", t("附加內容到這格"), { off: !clip, note: clip ? t("只加文字，不動這格原本的內容") : "" }),
+    item("edit", t("編輯")),
+    item("colors", t("顏色"), { more: true }),
     line,
-    item("swaps", "交換位置", { more: true, off: !sibs.length }),
-    item("downs", "移到下一層", { more: true, off: !sibs.length }),
-    parentAddr(a) !== "1" && !mid ? item("up", "移到上一層", { off: !canUp, note: canUp ? "" : "上一層已經滿了" }) : "",
-    !mid && canOpen(a) ? item("open", "展開成新的九宮") : "",
+    item("swaps", t("交換位置"), { more: true, off: !sibs.length }),
+    item("downs", t("移到下一層"), { more: true, off: !sibs.length }),
+    parentAddr(a) !== "1" && !mid ? item("up", t("移到上一層"), { off: !canUp, note: canUp ? "" : t("上一層已經滿了") }) : "",
+    !mid && canOpen(a) ? item("open", t("展開成新的九宮")) : "",
     line,
-    item("text", "複製完整內容", { note: "文字（Markdown），可貼到別的 App", off: !filled }),
-    top ? "" : item("clear", "清空這格", { cls: "warn", off: !filled, note: "連同下層，可以復原" }),
+    item("text", t("複製完整內容"), { note: t("文字（Markdown），可貼到別的 App"), off: !filled }),
+    top ? "" : item("clear", t("清空這格"), { cls: "warn", off: !filled, note: t("連同下層，可以復原") }),
   ].join("");
 }
 function subItems(a, which) {
-  const head = `<button role="menuitem" data-m="main" class="backto">‹ ${which === "colors" ? "顏色" : which === "swaps" ? "和哪一格交換？" : "移到哪一格的下一層？"}</button>`;
+  const head = `<button role="menuitem" data-m="main" class="backto">‹ ${which === "colors" ? t("顏色") : which === "swaps" ? t("和哪一格交換？") : t("移到哪一格的下一層？")}</button>`;
   if (which === "colors") {
     const now = doc().n?.[a]?.c ?? "";
-    return head + `<div class="swatches">${COLORS.map(([k, t]) => `<button role="menuitemradio" aria-checked="${now === k}" data-m="color" data-arg="${k}" data-k="${k}" title="${t}"><i></i><span>${t}</span></button>`).join("")}</div>` + item("color", "不要顏色", { arg: "" });
+    return head + `<div class="swatches">${COLORS.map(([k, x]) => `<button role="menuitemradio" aria-checked="${now === k}" data-m="color" data-arg="${k}" data-k="${k}" title="${x}"><i></i><span>${x}</span></button>`).join("")}</div>` + item("color", t("不要顏色"), { arg: "" });
   }
   const sibs = childAddrs(parentAddr(a)).filter((x) => x !== a && x !== parentAddr(a));
   return head + sibs.map((b) => {
     const full = which === "downs" && !childAddrs(b).some((x) => x !== b && empty(x));
-    return item(which === "swaps" ? "swap" : "down", `<span class="spot">${spot(b)}</span>${esc(name(b))}`, { arg: b, off: full, note: full ? "下一層已經滿了" : "" });
+    return item(which === "swaps" ? "swap" : "down", `<span class="spot">${spot(b)}</span>${esc(name(b))}`, { arg: b, off: full, note: full ? t("下一層已經滿了") : "" });
   }).join("");
 }
 function show(html) {
@@ -163,7 +164,7 @@ export default {
   id: "cellmenu",
   setup() {
     menu = Object.assign(document.createElement("div"), { id: "cellmenu", hidden: true });
-    menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "這一格的動作");
+    menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", t("這一格的動作"));
     document.body.append(menu);
 
     document.addEventListener("contextmenu", (e) => {

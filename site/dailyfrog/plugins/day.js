@@ -4,11 +4,11 @@ import { app } from "../kernel/host.js";
 import { store } from "../kernel/store.js";
 import { $, esc, icon, FROG, MARK, prefs } from "../kernel/dom.js";
 import { ui, docKey, doc, cell, step, go, render, drawNav, markMore, dropHints, textOf } from "../kernel/view.js";
+import { t, md, longDate, weekday, shortDay } from "../kernel/i18n.js";
 
-export const SLOTS = [["晨間", "06–09"], ["上午", "09–12"], ["中午", "12–13"], ["下午一", "13–15"], ["今日", ""], ["下午二", "15–18"], ["傍晚", "18–19"], ["晚上", "19–21"], ["日記", "自由書寫"]];
-export const WD = "日一二三四五六";
+export const SLOTS = [["晨間", "06–09"], ["上午", "09–12"], ["中午", "12–13"], ["下午一", "13–15"], ["今日", ""], ["下午二", "15–18"], ["傍晚", "18–19"], ["晚上", "19–21"], ["日記", "自由書寫"]].map(([a, b]) => [t(a), b && t(b)]);
 export const today = () => fmtDate(new Date());
-export const dayName = (id) => (id === today() ? "今日" : "當日");
+export const dayName = (id) => (id === today() ? t("今日") : t("當日"));
 let shownToday = today();
 /** 「今天的青蛙」預設不顯示，在「工具」裡打開。隱藏時內容仍然留著，備份也照樣包含。 */
 export const frogOn = () => prefs.get("frog") === "1";
@@ -19,23 +19,21 @@ function nowSlot() {
   return h < 6 ? null : [[9, "0"], [12, "1"], [13, "2"], [15, "3"], [18, "5"], [19, "6"], [21, "7"]].find(([end]) => h < end)?.[1] ?? null;
 }
 const isNow = (sel) => ui.id === today() && sel === nowSlot();
-const md = (id) => `${+id.slice(5, 7)}/${+id.slice(8)}`;
 
 /** 做完幾件，只算這一天有勾選框的行。 */
 function done() { const all = doc().c.flatMap((t) => t.split("\n")).map((l) => l.match(MARK)).filter(Boolean); return [all.filter((m) => m[2] !== " ").length, all.length]; }
 function progress() {
   const [n, all] = done();
-  return `<div class="prog" ${all ? "" : "hidden"}><span>做完 ${n}／${all}</span><i aria-hidden="true"><b style="transform:scaleX(${all ? n / all : 0})"></b></i></div>`;
+  return `<div class="prog" ${all ? "" : "hidden"}><span>${t("做完 {0}／{1}", n, all)}</span><i aria-hidden="true"><b style="transform:scaleX(${all ? n / all : 0})"></b></i></div>`;
 }
 /** 就地改數字，進度條才會滑過去。 */
 function drawProgress() {
   const el = $(".prog"); if (!el) return;
   const [n, all] = done();
-  el.hidden = !all; el.firstChild.textContent = `做完 ${n}／${all}`; $(".prog b").style.transform = `scaleX(${all ? n / all : 0})`;
+  el.hidden = !all; el.firstChild.textContent = `${t("做完 {0}／{1}", n, all)}`; $(".prog b").style.transform = `scaleX(${all ? n / all : 0})`;
 }
 function head() {
-  const dt = new Date(ui.id + "T12:00"), t = today();
-  return `<div class="head"><div class="when"><h1>${dt.getMonth() + 1} 月 ${dt.getDate()} 日${icon("cal")}<small>${ui.id.startsWith(t.slice(0, 4)) ? "" : dt.getFullYear() + " 年　"}星期${WD[dt.getDay()]}</small></h1><input type="date" id="date" value="${ui.id}" aria-label="選擇日期" title="選擇日期"></div>${progress()}
+  return `<div class="head"><div class="when"><h1>${longDate(ui.id)}${icon("cal")}<small>${ui.id.startsWith(today().slice(0, 4)) ? "" : t("{0} 年　", ui.id.slice(0, 4))}${weekday(ui.id)}</small></h1><input type="date" id="date" value="${ui.id}" aria-label="${t("選擇日期")}" title="${t("選擇日期")}"></div>${progress()}
     ${step("day/" + addDays(ui.id, -1), "day/" + addDays(ui.id, 1), "天")}</div>`;
 }
 
@@ -43,11 +41,9 @@ function head() {
 const diary = () => ui.page === "diary";
 const week = () => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(ui.id, i)); // 這一頁的 ui.id 是星期一
 const entry = (date) => store.get("day:" + date).c[8];
-const long = (date) => `${+date.slice(5, 7)} 月 ${+date.slice(8)} 日`;
-const dow = (date) => WD[new Date(date + "T12:00").getDay()];
 function diaryPage() {
   const no = +isoWeek(ui.id).slice(6), cur = weekStart(isoWeek(today())), y = isoWeek(ui.id).slice(0, 4), to = (d) => `day/${d}/diary`;
-  return `<div class="head"><h1>第 ${no} 週日記<small>${y === today().slice(0, 4) ? "" : y + " 年　"}${md(ui.id)}–${md(addDays(ui.id, 6))}</small></h1>${step(to(addDays(ui.id, -7)), to(addDays(ui.id, 7)), "週", ui.id === cur ? "" : "回本週", to(cur))}</div>
+  return `<div class="head"><h1>${t("第 {0} 週日記", no)}<small>${y === today().slice(0, 4) ? "" : t("{0} 年　", y)}${md(ui.id)}–${md(addDays(ui.id, 6))}</small></h1>${step(to(addDays(ui.id, -7)), to(addDays(ui.id, 7)), "週", ui.id === cur ? "" : t("回本週"), to(cur))}</div>
     <div class="fill"><div class="grid diaries">${week().map((d) => chapter.cell(d)).join("")}</div></div>`;
 }
 
@@ -59,8 +55,8 @@ const chapter = {
   },
   key: () => "day:" + ui.id,
   keyOf: (sel) => (diary() ? "day:" + sel : undefined),
-  pages: () => [...[["昨天", -1], ["今天", 0], ["明天", 1]].map(([label, n]) => { const d = addDays(today(), n); return { go: "day/" + d, label, on: !diary() && ui.id === d }; }),
-    { go: `day/${weekStart(isoWeek(today()))}/diary`, label: "本週日記", on: diary() }],
+  pages: () => [...[["昨天", -1], ["今天", 0], ["明天", 1]].map(([label, n]) => { const d = addDays(today(), n); return { go: "day/" + d, label: t(label), on: !diary() && ui.id === d }; }),
+    { go: `day/${weekStart(isoWeek(today()))}/diary`, label: t("本週日記"), on: diary() }],
   rows: diary,
   order: () => (diary() ? week() : [..."012345678"]),
   /** 換週時留在同一個星期幾。 */
@@ -75,39 +71,39 @@ const chapter = {
   /** 整頁還沒寫時，在格子裡放一句引導。只畫出來，不存。 */
   hint(sel) {
     if (diary() || this.written()) return "";
-    return sel === ((ui.id === today() && nowSlot()) || "0") ? "點這裡，一行寫一件事" : sel === "8" && ui.id === today() ? "晚上回來寫幾句" : "";
+    return sel === ((ui.id === today() && nowSlot()) || "0") ? t("點這裡，一行寫一件事") : sel === "8" && ui.id === today() ? t("晚上回來寫幾句") : "";
   },
   cell(sel) {
-    if (diary()) return cell(sel, `週${dow(sel)} <small>${md(sel)}</small>`, entry(sel), { cls: "diary", now: sel === today(), tag: "今天" });
-    const [name, time] = SLOTS[+sel], o = { now: isNow(sel), tag: "現在" };
+    if (diary()) return cell(sel, `${shortDay(sel)} <small>${md(sel)}</small>`, entry(sel), { cls: "diary", now: sel === today(), tag: t("今天") });
+    const [name, time] = SLOTS[+sel], o = { now: isNow(sel), tag: t("現在") };
     if (sel === "4") return cell(sel, `<span>${dayName(ui.id)}</span> ${md(ui.id)}`, textOf(sel), { ...o, dots: true, cls: "mid" });
     return cell(sel, `<span>${name}${sel === "8" ? icon("pen") + "</span>" : `</span> ${time}`}`, textOf(sel), { ...o, dots: sel !== "8", cls: sel === "8" ? "diary" : "" });
   },
   left() {
     if (diary()) return diaryPage();
-    const d = doc(), who = ui.id === today() ? "今天" : "當天";
+    const d = doc(), who = ui.id === today() ? t("今天的青蛙") : t("當天的青蛙");
     return `${head()}<div class="fill">
-      ${frogOn() ? `<div class="today ${d.fd ? "done" : ""}"><label class="tick"><input type="checkbox" id="frogdone" ${d.fd ? "checked" : ""} aria-label="青蛙吃掉了"></label>${FROG}<input type="text" id="frogtext" value="${esc(d.f)}" maxlength="200" aria-label="${who}的青蛙" placeholder="${who}的青蛙：最該先做的事"></div>` : ""}
+      ${frogOn() ? `<div class="today ${d.fd ? "done" : ""}"><label class="tick"><input type="checkbox" id="frogdone" ${d.fd ? "checked" : ""} aria-label="${t("青蛙吃掉了")}"></label>${FROG}<input type="text" id="frogtext" value="${esc(d.f)}" maxlength="200" aria-label="${who}" placeholder="${who}${t("：最該先做的事")}"></div>` : ""}
       <div class="grid day">${this.order().map((s) => this.cell(s)).join("")}</div></div>`;
   },
   note(sel) {
     if (diary()) return {
-      where: `<h2>${sel === today() ? "今天的日記" : "日記"}<small>${long(sel)}　星期${dow(sel)}</small></h2>`,
-      placeholder: sel === today() ? "今天有什麼值得記住？" : "這天有什麼值得記住？",
-      more: `<button class="btn" data-go="day/${sel}" data-to="${esc(JSON.stringify({ sel: "8" }))}">打開這一天</button>`,
+      where: `<h2>${sel === today() ? t("今天的日記") : t("日記")}<small>${longDate(sel)}　${weekday(sel)}</small></h2>`,
+      placeholder: sel === today() ? t("今天有什麼值得記住？") : t("這天有什麼值得記住？"),
+      more: `<button class="btn" data-go="day/${sel}" data-to="${esc(JSON.stringify({ sel: "8" }))}">${t("打開這一天")}</button>`,
     };
     const [name, time] = SLOTS[+sel];
-    return { where: `<h2>${sel === "4" ? dayName(ui.id) : name}<small>${/\d/.test(time) ? time + "　" : ""}<b>${+ui.id.slice(5, 7)} 月 ${+ui.id.slice(8)} 日</b></small></h2>`, placeholder: sel === "8" ? "今天有什麼值得記住？" : undefined };
+    return { where: `<h2>${sel === "4" ? dayName(ui.id) : name}<small>${/\d/.test(time) ? time + "　" : ""}<b>${longDate(ui.id)}</b></small></h2>`, placeholder: sel === "8" ? t("今天有什麼值得記住？") : undefined };
   },
   markdown() {
-    if (diary()) return `# 第 ${+isoWeek(ui.id).slice(6)} 週日記\n\n` + week().filter((d) => entry(d).trim()).map((d) => `## ${d} 星期${dow(d)}\n\n${entry(d).trim()}\n`).join("\n");
+    if (diary()) return `# ${t("第 {0} 週日記", +isoWeek(ui.id).slice(6))}\n\n` + week().filter((d) => entry(d).trim()).map((d) => `## ${d} ${weekday(d)}\n\n${entry(d).trim()}\n`).join("\n");
     const d = doc();
-    return `# ${ui.id}\n\n${frogOn() && d.f ? `- [${d.fd ? "x" : " "}] 青蛙：${d.f}\n\n` : ""}` + [0, 1, 2, 3, 5, 6, 7, 4, 8].filter((i) => d.c[i].trim()).map((i) => `## ${i === 4 ? dayName(ui.id) : SLOTS[i].join(" ").trim()}\n\n${d.c[i].trim()}\n`).join("\n");
+    return `# ${ui.id}\n\n${frogOn() && d.f ? `- [${d.fd ? "x" : " "}] ${t("青蛙")}：${d.f}\n\n` : ""}` + [0, 1, 2, 3, 5, 6, 7, 4, 8].filter((i) => d.c[i].trim()).map((i) => `## ${i === 4 ? dayName(ui.id) : SLOTS[i].join(" ").trim()}\n\n${d.c[i].trim()}\n`).join("\n");
   },
   type: "day",
   find(id, d, hit) {
     const date = id.replace(/-/g, "/");
-    if (frogOn()) hit(d.f, "day/" + id, date + "・青蛙", { at: "frogtext" });
+    if (frogOn()) hit(d.f, "day/" + id, date + "・" + t("青蛙"), { at: "frogtext" });
     d.c.forEach((t, i) => hit(t, "day/" + id, `${date}・${i === 4 ? dayName(id) : SLOTS[i][0]}`, { sel: String(i) }));
   },
 };
@@ -118,7 +114,7 @@ function tick() {
   if (ui.ch === "day") document.querySelectorAll(".grid.day .cell[data-cell]").forEach((c) => {
     const on = isNow(c.dataset.cell), hit = c.querySelector(".hit");
     if (c.classList.contains("now") === on) return;
-    c.classList.toggle("now", on); hit.setAttribute("aria-label", (on ? "現在，" : "") + hit.dataset.name);
+    c.classList.toggle("now", on); hit.setAttribute("aria-label", (on ? t("現在，") : "") + hit.dataset.name);
   });
 }
 // 過了午夜，停在「今天」的人換到新的一天；正在寫的人留在原頁，只更新標示。
@@ -137,7 +133,7 @@ export default {
   setup() {
     app.chapter(chapter);
     app.on("counted", drawProgress);
-    app.tool({ group: "look", html: () => `<div class="pick"><span>今天的青蛙</span><div class="seg">${[["", "隱藏"], ["1", "顯示"]].map(([v, name]) => `<button data-set-frog="${v}" aria-pressed="${frogOn() === !!v}">${name}</button>`).join("")}</div></div>` });
+    app.tool({ group: "look", html: () => `<div class="pick"><span>${t("今天的青蛙")}</span><div class="seg">${[["", "隱藏"], ["1", "顯示"]].map(([v, name]) => `<button data-set-frog="${v}" aria-pressed="${frogOn() === !!v}">${t(name)}</button>`).join("")}</div></div>` });
     document.addEventListener("click", (e) => {
       const b = e.target.closest("[data-set-frog]"); if (!b) return;
       prefs.set("frog", b.dataset.setFrog);

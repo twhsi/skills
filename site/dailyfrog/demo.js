@@ -1,7 +1,8 @@
 // 示範內容：人物與事情全是虛構的，只放在記憶體，不寫入瀏覽器。
 import { addDays, isoWeek, weekStart } from "./core.js";
-const tree = (list) => Object.fromEntries(list.map(([a, t, b = ""]) => [a, { t, b }]));
-export function demoDocs(today) {
+/** say：把每一段文字換成介面的語言（對照在 lang-demo.js）。 */
+export function demoDocs(today, say = (s) => s) {
+  const tree = (list) => Object.fromEntries(list.map(([a, t, b = ""]) => [a, { t: say(t), b: b && say(b) }]));
   const w = isoWeek(today), mon = weekStart(w), docs = {};
   const plans = ["河堤慢跑 5 公里", "整理插圖草稿", "和小禾吃午餐", "寫信給春風", "準備讀書會提問", "打掃書房", "去圖書館"];
   for (let i = 0; i < 7; i++) docs["day:" + addDays(mon, i)] = { f: plans[(i + 1) % 7], fd: addDays(mon, i) < today, c: ["散步 20 分鐘", plans[i], "", "", "", "", "", "", addDays(mon, i) < today ? "今天比昨天早起，河邊有霧。" : ""] };
@@ -11,5 +12,9 @@ export function demoDocs(today) {
   docs["board:demo2"] = { at: 2, n: tree([["1", "社區讀書會", "每月第三個星期五晚上"], ["1.1", "場地", "活動中心二樓"], ["1.2", "書單", "《河流與燈塔》"], ["1.3", "提問", "燈塔代表什麼？"], ["1.4", "成員", "小禾、春風、晨星"], ["1.5", "點心", "小禾的餅乾"], ["1.6", "宣傳", "海報貼在圖書館"], ["1.7", "紀錄", "照片與筆記"], ["1.8", "下次", "第 13 次"]]) };
   docs["year:" + today.slice(0, 4)] = { n: tree([["1", "把書寫完", "每天上午留兩小時"], ["1.1", "健康", "跑完一次十公里"], ["1.2", "事業", "《星芽之書》完稿"], ["1.3", "財務", "存下三個月生活費"], ["1.4", "家庭", "一次長途旅行"], ["1.5", "社群", "讀書會滿十二次"], ["1.6", "內在", "寫滿一本日記"], ["1.7", "學習", "學會水彩"], ["1.8", "休閒", "種一座月光花園"]]), v: 2 };
   docs.life = { n: tree([["1", "百年人生", "留下幾本能陪人長大的書"], ["1.1", "0–19 歲", "河邊長大"], ["1.2", "20–29 歲", "學寫作，認識春風"], ["1.3", "30–39 歲", "出版第一本書"], ["1.4", "40–49 歲", "帶讀書會"], ["1.5", "50–59 歲", "教孩子寫故事"], ["1.6", "60–69 歲", "開一間小圖書館"], ["1.7", "70–79 歲", "重走河邊"], ["1.8", "80–100 歲", "把故事交給下一代"]]) };
+  for (const d of Object.values(docs)) {
+    if (d.c) { d.c = d.c.map((x) => x && say(x)); d.f = say(d.f); }
+    if (d.six) { d.goals = say(d.goals); d.reflect = say(d.reflect); d.six = d.six.map((x) => ({ ...x, a: say(x.a) })); }
+  }
   return docs;
 }

@@ -8,6 +8,7 @@
 //   left()、cell(sel)     左頁、單一格
 //   note(sel)             右頁上緣：{ where, title?, more?, placeholder? }
 //   text(sel)、put(doc, sel, text)
+//   keyOf(sel)            這一格存在別的鍵時才需要（本週日記）
 //   pages()               這一章的小標籤：[{ go, label, on } 或 { act, label, short }]
 //   其他都可以省略：hint、tree、wide、at、fix、titled、markdown、find、rows
 import { toggleLine } from "../core.js";
@@ -22,7 +23,8 @@ export const docKey = () => chapter().key();
 export const doc = () => store.get(docKey());
 export const textOf = (sel) => chapter().text(sel);
 export const isTree = () => !!chapter().tree?.();
-const setText = (sel, text, tag) => store.change(docKey(), (d) => chapter().put(d, sel, text), tag);
+/** 一頁有好幾天時（本週日記），每一格存在自己那一天。 */
+const setText = (sel, text, tag) => store.change(chapter().keyOf?.(sel) ?? docKey(), (d) => chapter().put(d, sel, text), tag);
 /** 換頁後要落在哪一格，只用一次。 */
 let want = null, landing = null;
 export const landOn = (to) => (want = to);
@@ -203,6 +205,7 @@ export function listen() {
     if (move && hit) {
       e.preventDefault();
       const hits = () => [...$("#left").querySelectorAll(".grid .hit")], all = hits(), i = all.indexOf(hit), rows = chapter().rows?.(), n = i + (rows ? Math.sign(move) : move);
+      if (!all[n]) return;
       if (rows ? n < 0 || n > 8 || Math.abs(move) === 1 : n < 0 || n > 8 || (Math.abs(move) === 1 && Math.floor(n / 3) !== Math.floor(i / 3))) return;
       if (all[n].dataset.hit) select(all[n].dataset.hit, false);
       hits()[n].focus();

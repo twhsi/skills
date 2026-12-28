@@ -235,6 +235,12 @@ body > .top { grid-area: 1 / 1; } body > .notice { grid-area: 2 / 1; } body > .b
 /* 有滑鼠時，「展開」移到格子上、或用鍵盤走到這一格才出現；觸控螢幕一直看得到 */
 @media (hover: hover) and (pointer: fine) { .go { opacity: 0; transition: opacity .12s; } .cell:hover .go, .cell:focus-within .go { opacity: 1; } }
 .corner:hover { color: var(--ink); background: var(--fill); }
+/* 本週日記：一天一列，左邊是星期，右邊是日記 */
+.grid.diaries { display: flex; flex-direction: column; min-height: 0; }
+.diaries .cell { flex: 1 0 84px; flex-direction: row; }
+.diaries .cell h2 { flex: 0 0 82px; margin: 0; padding: 10px 0 0 13px; border: 0; max-height: none; } .diaries .cell h2 small { display: block; margin: 3px 0 0; }
+.diaries .cell .body { margin: 8px 12px 8px 0; padding: 0; } .diaries .foot { position: absolute; right: 6px; bottom: 0; min-height: 0; padding: 0 6px 3px; }
+.diaries .now h2 { color: var(--z); } .diaries .cell > .tag { top: auto; bottom: 8px; right: auto; left: 0; padding: 0 15px 0 10px; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%); }
 /* 放不下的格子：底部提示還有內容 */
 .cell.more .body { mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
 .cell.more .rest { visibility: visible; height: auto; }

@@ -1,9 +1,9 @@
 // 章節「日」：青蛙、八個時段、日記，以及「現在」與跨過午夜。
-import { fmtDate, addDays, KEY } from "../core.js";
+import { fmtDate, addDays, isoWeek, weekStart, KEY } from "../core.js";
 import { app } from "../kernel/host.js";
 import { store } from "../kernel/store.js";
 import { $, esc, icon, FROG, MARK, prefs } from "../kernel/dom.js";
-import { ui, docKey, doc, cell, step, go, render, markMore, dropHints, textOf } from "../kernel/view.js";
+import { ui, docKey, doc, cell, step, go, render, drawNav, markMore, dropHints, textOf } from "../kernel/view.js";
 
 export const SLOTS = [["晨間", "06–09"], ["上午", "09–12"], ["中午", "12–13"], ["下午一", "13–15"], ["今日", ""], ["下午二", "15–18"], ["傍晚", "18–19"], ["晚上", "19–21"], ["日記", "自由書寫"]];
 export const WD = "日一二三四五六";
@@ -39,37 +39,68 @@ function head() {
     ${step("day/" + addDays(ui.id, -1), "day/" + addDays(ui.id, 1), "天")}</div>`;
 }
 
+/* ---------- 本週日記：一頁看七天，格子的名字就是日期 ---------- */
+const diary = () => ui.page === "diary";
+const week = () => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(ui.id, i)); // 這一頁的 ui.id 是星期一
+const entry = (date) => store.get("day:" + date).c[8];
+const long = (date) => `${+date.slice(5, 7)} 月 ${+date.slice(8)} 日`;
+const dow = (date) => WD[new Date(date + "T12:00").getDay()];
+function diaryPage() {
+  const no = +isoWeek(ui.id).slice(6), cur = weekStart(isoWeek(today())), y = isoWeek(ui.id).slice(0, 4), to = (d) => `day/${d}/diary`;
+  return `<div class="head"><h1>第 ${no} 週日記<small>${y === today().slice(0, 4) ? "" : y + " 年　"}${md(ui.id)}–${md(addDays(ui.id, 6))}</small></h1>${step(to(addDays(ui.id, -7)), to(addDays(ui.id, 7)), "週", ui.id === cur ? "" : "回本週", to(cur))}</div>
+    <div class="fill"><div class="grid diaries">${week().map((d) => chapter.cell(d)).join("")}</div></div>`;
+}
+
 const chapter = {
   id: "day", name: "日",
-  route([a]) { ui.id = KEY.test("day:" + a) ? a : today(); ui.page = ""; },
+  route([a, b]) {
+    ui.id = KEY.test("day:" + a) ? a : today(); ui.page = b === "diary" ? b : "";
+    if (diary()) ui.id = weekStart(isoWeek(ui.id));
+  },
   key: () => "day:" + ui.id,
-  pages: () => [["昨天", -1], ["今天", 0], ["明天", 1]].map(([label, n]) => { const d = addDays(today(), n); return { go: "day/" + d, label, on: ui.id === d }; }),
-  order: () => [..."012345678"],
-  start: () => (ui.id === today() && nowSlot()) || "4",
-  text: (sel) => doc().c[+sel],
-  put(d, sel, text) { d.c[+sel] = text; },
+  keyOf: (sel) => (diary() ? "day:" + sel : undefined),
+  pages: () => [...[["昨天", -1], ["今天", 0], ["明天", 1]].map(([label, n]) => { const d = addDays(today(), n); return { go: "day/" + d, label, on: !diary() && ui.id === d }; }),
+    { go: `day/${weekStart(isoWeek(today()))}/diary`, label: "本週日記", on: diary() }],
+  rows: diary,
+  order: () => (diary() ? week() : [..."012345678"]),
+  /** 換週時留在同一個星期幾。 */
+  start() {
+    if (!diary()) return (ui.id === today() && nowSlot()) || "4";
+    if (KEY.test("day:" + ui.sel)) return addDays(ui.id, (new Date(ui.sel + "T12:00").getDay() + 6) % 7);
+    return week().includes(today()) ? today() : ui.id;
+  },
+  text: (sel) => (diary() ? entry(sel) : doc().c[+sel]),
+  put(d, sel, text) { d.c[diary() ? 8 : +sel] = text; },
   written: () => { const d = doc(); return (frogOn() && !!d.f) || d.c.some((t) => t.trim()); },
   /** 整頁還沒寫時，在格子裡放一句引導。只畫出來，不存。 */
   hint(sel) {
-    if (this.written()) return "";
+    if (diary() || this.written()) return "";
     return sel === ((ui.id === today() && nowSlot()) || "0") ? "點這裡，一行寫一件事" : sel === "8" && ui.id === today() ? "晚上回來寫幾句" : "";
   },
   cell(sel) {
+    if (diary()) return cell(sel, `週${dow(sel)} <small>${md(sel)}</small>`, entry(sel), { cls: "diary", now: sel === today(), tag: "今天" });
     const [name, time] = SLOTS[+sel], o = { now: isNow(sel), tag: "現在" };
     if (sel === "4") return cell(sel, `<span>${dayName(ui.id)}</span> ${md(ui.id)}`, textOf(sel), { ...o, dots: true, cls: "mid" });
     return cell(sel, `<span>${name}${sel === "8" ? icon("pen") + "</span>" : `</span> ${time}`}`, textOf(sel), { ...o, dots: sel !== "8", cls: sel === "8" ? "diary" : "" });
   },
   left() {
+    if (diary()) return diaryPage();
     const d = doc(), who = ui.id === today() ? "今天" : "當天";
     return `${head()}<div class="fill">
       ${frogOn() ? `<div class="today ${d.fd ? "done" : ""}"><label class="tick"><input type="checkbox" id="frogdone" ${d.fd ? "checked" : ""} aria-label="青蛙吃掉了"></label>${FROG}<input type="text" id="frogtext" value="${esc(d.f)}" maxlength="200" aria-label="${who}的青蛙" placeholder="${who}的青蛙：最該先做的事"></div>` : ""}
       <div class="grid day">${this.order().map((s) => this.cell(s)).join("")}</div></div>`;
   },
   note(sel) {
+    if (diary()) return {
+      where: `<h2>${sel === today() ? "今天的日記" : "日記"}<small>${long(sel)}　星期${dow(sel)}</small></h2>`,
+      placeholder: sel === today() ? "今天有什麼值得記住？" : "這天有什麼值得記住？",
+      more: `<button class="btn" data-go="day/${sel}" data-to="${esc(JSON.stringify({ sel: "8" }))}">打開這一天</button>`,
+    };
     const [name, time] = SLOTS[+sel];
     return { where: `<h2>${sel === "4" ? dayName(ui.id) : name}<small>${/\d/.test(time) ? time + "　" : ""}<b>${+ui.id.slice(5, 7)} 月 ${+ui.id.slice(8)} 日</b></small></h2>`, placeholder: sel === "8" ? "今天有什麼值得記住？" : undefined };
   },
   markdown() {
+    if (diary()) return `# 第 ${+isoWeek(ui.id).slice(6)} 週日記\n\n` + week().filter((d) => entry(d).trim()).map((d) => `## ${d} 星期${dow(d)}\n\n${entry(d).trim()}\n`).join("\n");
     const d = doc();
     return `# ${ui.id}\n\n${frogOn() && d.f ? `- [${d.fd ? "x" : " "}] 青蛙：${d.f}\n\n` : ""}` + [0, 1, 2, 3, 5, 6, 7, 4, 8].filter((i) => d.c[i].trim()).map((i) => `## ${i === 4 ? dayName(ui.id) : SLOTS[i].join(" ").trim()}\n\n${d.c[i].trim()}\n`).join("\n");
   },
@@ -94,6 +125,7 @@ function tick() {
 function newDay() {
   const was = shownToday; shownToday = today();
   const busy = ui.open || document.activeElement?.matches("textarea, input");
+  if (ui.ch === "day" && diary()) return busy ? drawNav() : render();
   if (!busy) return ui.ch === "day" && ui.id === was ? go("day", shownToday) : render();
   if (ui.ch !== "day") return;
   if (document.activeElement.id !== "date") $(".head").outerHTML = head();

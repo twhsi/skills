@@ -6,6 +6,7 @@ import { store } from "../kernel/store.js";
 import { $, esc } from "../kernel/dom.js";
 import { ui, chapter, docKey, doc, render, select, goRoot, toast, hitOf } from "../kernel/view.js";
 import { node, has, canOpen } from "../kernel/nine.js";
+import { item, line, popup, toClipboard } from "../kernel/menu.js";
 import { t } from "../kernel/i18n.js";
 
 /** 八種顏色，用的是 app.css 的 --k1…--k8，三種紙色和列印都已調好。照色環排。 */
@@ -23,15 +24,7 @@ const count = (tree) => Object.keys(tree).length;
 function grab(a, shown = false) { const tree = takeTree(doc().n, a), root = node(a); if (shown && !blankNode(root)) tree["1"] = root; return tree; }
 
 let clip = null; // { tree, from }
-let menu = null, at = "", back = null;
 
-async function toClipboard(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* iframe 可能不允許，改用舊方法 */ }
-  const t = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
-  t.style.cssText = "position:fixed;opacity:0;left:-9999px"; document.body.append(t); t.select();
-  let ok = false; try { ok = document.execCommand("copy"); } catch { /* */ }
-  t.remove(); return ok;
-}
 const markdown = (a) => treeMarkdown(a, node, has);
 
 /** 改這一頁，之後重畫並給「復原」。 */
@@ -94,8 +87,6 @@ const acts = {
 };
 
 /* ---------- 選單 ---------- */
-const item = (act, text, o = {}) => `<button role="menuitem" data-m="${act}"${o.arg ? ` data-arg="${o.arg}"` : ""}${o.off ? " disabled" : ""}${o.cls ? ` class="${o.cls}"` : ""}>${text}${o.more ? '<span class="more">›</span>' : ""}${o.note ? `<small>${esc(o.note)}</small>` : ""}</button>`;
-const line = '<hr>';
 function mainItems(a) {
   const mid = a === ui.root, top = a === "1", sibs = mid ? [] : childAddrs(parentAddr(a)).filter((x) => x !== a && x !== parentAddr(a));
   const canUp = !mid && parentAddr(a) !== "1" && childAddrs(parentAddr(parentAddr(a))).some((x) => x !== parentAddr(parentAddr(a)) && empty(x));
@@ -129,29 +120,6 @@ function subItems(a, which) {
     return item(which === "swaps" ? "swap" : "down", `<span class="spot">${spot(b)}</span>${esc(name(b))}`, { arg: b, off: full, note: full ? t("下一層已經滿了") : "" });
   }).join("");
 }
-function show(html) {
-  menu.innerHTML = html;
-  menu.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
-}
-function place(x, y) {
-  menu.hidden = false; menu.style.left = "0px"; menu.style.top = "0px";
-  const w = menu.offsetWidth, h = menu.offsetHeight, vw = innerWidth, vh = innerHeight;
-  menu.style.left = Math.max(8, Math.min(x, vw - w - 8)) + "px";
-  menu.style.top = Math.max(8, Math.min(y, vh - h - 8)) + "px";
-}
-function open(a, x, y) {
-  at = a; back = document.activeElement;
-  menu.dataset.at = a;
-  show(mainItems(a)); place(x, y);
-  document.querySelectorAll(".menu-on").forEach((e) => e.classList.remove("menu-on"));
-  document.querySelector(`[data-cell="${CSS.escape(a)}"], .g81 [data-hit="${CSS.escape(a)}"]`)?.classList.add("menu-on");
-}
-function close(refocus = true) {
-  if (!menu || menu.hidden) return;
-  menu.hidden = true; at = "";
-  document.querySelectorAll(".menu-on").forEach((e) => e.classList.remove("menu-on"));
-  if (refocus && back?.isConnected) back.focus({ preventScroll: true });
-}
 /** 指到的是不是樹狀九宮裡的一格；是的話回傳地址。 */
 function target(el) {
   if (!chapter()?.tree?.() || ui.page === "six") return "";
@@ -163,47 +131,11 @@ function target(el) {
 export default {
   id: "cellmenu",
   setup() {
-    menu = Object.assign(document.createElement("div"), { id: "cellmenu", hidden: true });
-    menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", t("這一格的動作"));
-    document.body.append(menu);
-
-    document.addEventListener("contextmenu", (e) => {
-      if (menu.contains(e.target)) return e.preventDefault();
-      const a = target(e.target); if (!a) return close(false);
-      e.preventDefault();
-      // 鍵盤（選單鍵、Shift+F10）沒有滑鼠位置，就開在格子旁邊
-      const r = e.target.getBoundingClientRect(), kb = e.clientX === 0 && e.clientY === 0;
-      open(a, kb ? r.left + 16 : e.clientX, kb ? r.top + 16 : e.clientY);
+    popup({
+      id: "cellmenu", label: t("這一格的動作"), scroller: "#left", target, subs: ["colors", "swaps", "downs"],
+      items: (a, which) => (which === "main" ? mainItems(a) : subItems(a, which)),
+      mark: (a) => document.querySelector(`[data-cell="${CSS.escape(a)}"], .g81 [data-hit="${CSS.escape(a)}"]`),
+      run: (m, a, arg) => acts[m]?.(a, arg),
     });
-    // 手機長按
-    let press = null, eaten = false;
-    document.addEventListener("pointerdown", (e) => {
-      if (menu.hidden === false && !menu.contains(e.target)) close(false);
-      if (e.pointerType === "mouse") return;
-      const a = target(e.target); if (!a) return;
-      press = { x: e.clientX, y: e.clientY, t: setTimeout(() => { eaten = true; navigator.vibrate?.(8); open(a, press.x, press.y); press = null; }, 520) };
-    });
-    const cancel = (e) => { if (press && (!e || e.type !== "pointermove" || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10)) { clearTimeout(press.t); press = null; } };
-    document.addEventListener("pointermove", cancel); document.addEventListener("pointerup", () => cancel()); document.addEventListener("pointercancel", () => cancel());
-    document.addEventListener("click", (e) => { if (eaten) { eaten = false; if (!menu.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } } }, true);
-
-    menu.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-m]"); if (!b || b.disabled) return;
-      const m = b.dataset.m, a = at;
-      if (m === "main") return show(mainItems(a));
-      if (m === "colors" || m === "swaps" || m === "downs") return show(subItems(a, m));
-      close(false);
-      acts[m]?.(a, b.dataset.arg);
-    });
-    menu.addEventListener("keydown", (e) => {
-      const items = [...menu.querySelectorAll("button:not([disabled])")], i = items.indexOf(document.activeElement);
-      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return close(); }
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus(); }
-      if (e.key === "ArrowLeft" && menu.querySelector(".backto")) { e.preventDefault(); show(mainItems(at)); }
-      if (e.key === "ArrowRight" && document.activeElement?.querySelector(".more")) { e.preventDefault(); document.activeElement.click(); }
-    });
-    for (const ev of ["resize", "hashchange", "blur"]) addEventListener(ev, () => close(false));
-    $("#left").addEventListener("scroll", () => close(false), true);
-    app.on("synced", () => close(false));
   },
 };

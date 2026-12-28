@@ -4,7 +4,7 @@ import { cleanDoc } from "../core.js";
 import { app } from "../kernel/host.js";
 import { store } from "../kernel/store.js";
 import { $, esc } from "../kernel/dom.js";
-import { ui, doc, docKey, step, go, landOn, drawNav, dialog, toast } from "../kernel/view.js";
+import { ui, doc, docKey, step, go, landOn, drawNav, render, dialog, toast } from "../kernel/view.js";
 import { nine, addr, node, board, headLine, findTree } from "../kernel/nine.js";
 import { today } from "./day.js";
 import { DOMAINS } from "./week.js";
@@ -42,8 +42,11 @@ const year = {
     ui.root = visual() ? "1" : addr(ui.page ? c : b);
   },
   pages: () => [
-    ...[["", t("年計劃")], ["visual", t("視覺年計劃")], [PLAN, t("Business Plan")], ...ownPages(ui.id).map(([k, d]) => [k.slice(10), d.n["1"]?.t || t("未命名")])]
-      .map(([p, label]) => ({ go: "year/" + ui.id + (p && "/" + p), label, on: ui.page === p })),
+    ...[
+      ["", t("年計劃"), { key: "year:" + ui.id, defs: defaults(ui.id, store.get("year:" + ui.id)) }], ["visual", t("視覺年計劃")],
+      [PLAN, t("Business Plan"), { key: pageKey(ui.id, PLAN), defs: PLAN_CELLS, wipe: true }],
+      ...ownPages(ui.id).map(([k, d]) => [k.slice(10), d.n["1"]?.t || t("未命名"), { key: k, own: "delpage" }]),
+    ].map(([p, label, more]) => ({ go: "year/" + ui.id + (p && "/" + p), label, on: ui.page === p, ...more })),
     { act: "newpage", label: t("新增九宮頁"), short: "＋" },
   ],
   /** 復原後自己加的那一頁可能不在了。 */
@@ -88,11 +91,13 @@ export default { id: "year-life", needs: ["day", "week", "visual"], setup() {
     landOn({ sel: "1", edit: true });
     go("year", ui.id, id);
   });
-  app.act("delpage", () => dialog(`<h2>${t("刪除「{0}」？", esc(pageName()))}</h2><p>${t("這一頁和裡面展開的每一層都會刪除。刪除後可以馬上復原，關閉網頁後就不行了。")}</p><div class="bar"><button class="btn" data-act="closedialog">${t("取消")}</button><button class="btn warn" data-act="dodelpage">${t("刪除九宮頁")}</button></div>`));
-  app.act("dodelpage", () => {
-    if (!own()) return;
-    const key = docKey(), y = ui.id; store.remember([[key, store.docs.get(key)]]); store.typing = "";
-    store.put(key, null); go("year", y); toast(t("九宮頁已刪除"), true);
+  // 從「工具」刪除目前這一頁；從標籤的右鍵選單刪除指定的那一頁
+  app.act("delpage", (b) => { const key = b?.dataset.key ?? docKey(); dialog(`<h2>${t("刪除「{0}」？", esc(store.get(key).n["1"]?.t || t("未命名")))}</h2><p>${t("這一頁和裡面展開的每一層都會刪除。刪除後可以馬上復原，關閉網頁後就不行了。")}</p><div class="bar"><button class="btn" data-act="closedialog">${t("取消")}</button><button class="btn warn" data-act="dodelpage" data-key="${key}">${t("刪除九宮頁")}</button></div>`); });
+  app.act("dodelpage", (b) => {
+    const { key } = b.dataset, here = key === docKey(); if (!store.docs.has(key)) return;
+    store.remember([[key, store.docs.get(key)]]); store.typing = ""; store.put(key, null);
+    if (here) go("year", ui.id); else render();
+    toast(t("九宮頁已刪除"), true);
   });
   app.tool({ group: "danger", act: "delpage", label: t("刪除這個九宮頁"), when: () => ui.ch === "year" && own() });
 } };

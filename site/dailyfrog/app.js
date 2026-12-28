@@ -23,6 +23,7 @@ import lettering from "./plugins/lettering.js";
 // import ink from "./plugins/ink.js";
 import motion from "./plugins/motion.js";
 import cellmenu from "./plugins/cellmenu.js";
+import tabmenu from "./plugins/tabmenu.js";
 
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 
@@ -32,7 +33,7 @@ document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.textCo
 document.querySelectorAll("[data-tl]").forEach((e) => e.setAttribute("aria-label", t(e.getAttribute("aria-label"))));
 
 listen(); listenEditor(); listenNine();
-app.use(day, week, project, visual, yearLife, tools, papers, lettering, search, backup, motion, cellmenu);
+app.use(day, week, project, visual, yearLife, tools, papers, lettering, search, backup, motion, cellmenu, tabmenu);
 // 沒裝的插件，頁首就不留它的按鈕
 document.querySelectorAll(".top [data-act], #tone").forEach((b) => (b.hidden = !app.acts[b.dataset.act]));
 

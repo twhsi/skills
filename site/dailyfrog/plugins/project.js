@@ -16,7 +16,7 @@ const chapter = {
   route([a, b]) { ui.id = store.docs.has("board:" + a) ? a : first(); ui.root = addr(b); ui.page = ""; },
   key: () => (ui.id ? "board:" + ui.id : ""),
   at: (root) => ["project", ui.id, root],
-  pages: () => (ui.id ? [...boards().map(([k, d]) => ({ go: "project/" + k.slice(6), label: d.n["1"]?.t || t("未命名"), on: k === docKey() })), { act: "newboard", label: t("新增專案"), short: "＋" }] : []),
+  pages: () => (ui.id ? [...boards().map(([k, d]) => ({ go: "project/" + k.slice(6), label: d.n["1"]?.t || t("未命名"), on: k === docKey(), key: k, own: "delboard" })), { act: "newboard", label: t("新增專案"), short: "＋" }] : []),
   wide: () => (ui.id ? false : "one"),
   /** 復原後專案可能不在了。 */
   fix() { if (!store.docs.has("board:" + ui.id)) ui.id = first(); },
@@ -42,10 +42,13 @@ export default {
       landOn({ sel: "1", edit: true });
       go("project", id);
     });
-    app.act("delboard", () => dialog(`<h2>${t("刪除「{0}」？", esc(name()))}</h2><p>${t("專案和裡面展開的每一層都會刪除。刪除後可以馬上復原，關閉網頁後就不行了。")}</p><div class="bar"><button class="btn" data-act="closedialog">${t("取消")}</button><button class="btn warn" data-act="dodelboard">${t("刪除專案")}</button></div>`));
-    app.act("dodelboard", () => {
-      const key = docKey(); store.remember([[key, store.docs.get(key)]]); store.typing = "";
-      store.put(key, null); go("project"); readHash(); render(); toast(t("專案已刪除"), true);
+    // 從「工具」刪除目前這一個；從標籤的右鍵選單刪除指定的那一個
+    app.act("delboard", (b) => { const key = b?.dataset.key ?? docKey(); dialog(`<h2>${t("刪除「{0}」？", esc(store.get(key).n["1"]?.t || t("未命名專案")))}</h2><p>${t("專案和裡面展開的每一層都會刪除。刪除後可以馬上復原，關閉網頁後就不行了。")}</p><div class="bar"><button class="btn" data-act="closedialog">${t("取消")}</button><button class="btn warn" data-act="dodelboard" data-key="${key}">${t("刪除專案")}</button></div>`); });
+    app.act("dodelboard", (b) => {
+      const { key } = b.dataset, here = key === docKey(); if (!store.docs.has(key)) return;
+      store.remember([[key, store.docs.get(key)]]); store.typing = ""; store.put(key, null);
+      if (here) { go("project"); readHash(); }
+      render(); toast(t("專案已刪除"), true);
     });
     app.tool({ group: "danger", act: "delboard", label: t("刪除這個專案"), when: () => ui.ch === "project" && ui.id });
   },

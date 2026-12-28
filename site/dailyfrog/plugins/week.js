@@ -1,9 +1,9 @@
 // 章節「週」：週檢視（八個主題的九宮）、週行程（七天）、六弦（六個問題）。
-import { addDays, isoWeek, weekStart, shiftWeek, KEY } from "../core.js";
+import { addDays, isoWeek, weekStart, shiftWeek, KEY, blankReview, carryReview, lastReview } from "../core.js";
 import { app } from "../kernel/host.js";
 import { store } from "../kernel/store.js";
 import { esc, narrow, FROG } from "../kernel/dom.js";
-import { ui, docKey, doc, cell, step, go } from "../kernel/view.js";
+import { ui, docKey, doc, cell, step, go, render, toast } from "../kernel/view.js";
 import { nine, addr, board, headLine, findTree } from "../kernel/nine.js";
 import { t, md, shortDay } from "../kernel/i18n.js";
 import { SLOTS, today, dayName, frogOn } from "./day.js";
@@ -20,6 +20,11 @@ const titles = (d) => (d.v === 2 ? THEMES : DOMAINS);
 const review = () => ui.page === "review";
 const days = () => narrow.matches && ui.page === "plan"; // 窄畫面的週行程是逐日清單
 const full = (t) => t.split("\n").filter((l) => l.trim());
+
+/** 週檢視還是空白時，可以從哪一週整份帶過來；寫過的週不提供，所以不會蓋掉內容。 */
+const PRESET = new Set([...Object.values(THEMES), ...Object.values(DOMAINS)]);
+const source = () => (review() && ui.root === "1" && blankReview(doc(), PRESET) ? lastReview(store.docs, ui.id, PRESET) : "");
+function carryBar() { const w = source(); return w && `<div class="carry"><button class="btn" data-act="carry">${t("帶入第 {0} 週的內容", +w.slice(6))}</button></div>`; }
 
 function plan() {
   const start = weekStart(ui.id);
@@ -75,7 +80,7 @@ const chapter = {
   left() {
     const s = weekStart(ui.id), y = ui.id.slice(0, 4), cur = isoWeek(today()), to = (w) => `week/${w}${review() ? "" : "/" + ui.page}`;
     return `${headLine(t("第 {0} 週", +ui.id.slice(6)), { plain: !review(), small: `<small>${y === cur.slice(0, 4) ? "" : t("{0} 年　", y)}${md(s)}–${md(addDays(s, 6))}</small>`, step: step(to(shiftWeek(ui.id, -1)), to(shiftWeek(ui.id, 1)), "週", ui.id === cur ? "" : t("回本週"), to(cur)) })}
-      <div class="fill">${ui.page === "plan" ? plan() : ui.page === "six" ? sixPage() : board()}</div>`;
+      ${carryBar()}<div class="fill">${ui.page === "plan" ? plan() : ui.page === "six" ? sixPage() : board()}</div>`;
   },
   markdown() {
     const d = doc();
@@ -97,6 +102,12 @@ export default {
   id: "week", needs: ["day"],
   setup() {
     app.chapter(chapter);
+    app.act("carry", () => {
+      const w = source(); if (!w) return render();
+      store.change(docKey(), (d) => carryReview(store.get("week:" + w), d));
+      render(); toast(t("已帶入第 {0} 週的內容", +w.slice(6)), true);
+    });
+    document.addEventListener("input", (e) => { if (e.target.closest("#note")) document.querySelector(".carry")?.remove(); }); // 開始自己寫就收起來
     document.addEventListener("input", (e) => { const t = e.target; if (t.dataset.six) store.change(docKey(), (d) => (d.six[+t.dataset.six].a = t.value), docKey() + t.id); });
     document.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;

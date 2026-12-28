@@ -521,3 +521,7 @@ dialog:has(.big) { width: auto; max-width: calc(100vw - 24px); max-height: calc(
 :root:lang(en) :is(.body, .cell h2) { hyphens: auto; } /* 英文長單字在窄格子裡用連字號斷開 */
 @media (max-width: 860px) { :root:lang(ja) #chapters button { font-size: 11px; letter-spacing: -.02em; } }
 @media (max-width: 519px) { .pick .seg button { padding-inline: 10px; } }
+.carry { flex: none; margin: 0 0 10px; } .carry .btn { width: 100%; }
+@media print { .carry { display: none; } }
+/* 英文、日文的按鈕比較長，手機上收起「已儲存」；存不進去的警告照樣顯示 */
+@media (max-width: 519px) { :root:is(:lang(en), :lang(ja)) .status:not(.bad) { display: none; } }

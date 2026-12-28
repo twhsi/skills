@@ -37,6 +37,15 @@ export function cleanDoc(key, d) {
   if (key.startsWith("year:")) return { n, ...layout(d, n) };
   return { n };
 }
+/** 把一週的週檢視（每一層的字、標題、顏色和排法）整份抄到另一週；本週目標、評估、六弦不動。 */
+export function carryReview(from, to) {
+  to.n = structuredClone(from.n);
+  if (from.v === 2) to.v = 2; else delete to.v;
+}
+/** 週檢視是不是還沒寫。打過字又刪掉的格子會留下預設標題（preset），也算空白。 */
+export const blankReview = (d, preset = new Set()) => Object.values(d.n).every((v) => blankNode(v) || (preset.has(v.t) && !v.b.trim() && !v.c));
+/** 比 id 早、週檢視有內容的最近一週；沒有就是空字串。 */
+export const lastReview = (docs, id, preset) => [...docs].filter(([k, d]) => k.startsWith("week:") && k < "week:" + id && !blankReview(d, preset)).map(([k]) => k.slice(5)).sort().pop() ?? "";
 export function readBackup(text) {
   const x = JSON.parse(text);
   if (x?.app !== "dailyfrog-web" || x.version !== 1 || !x.docs || typeof x.docs !== "object") throw new Error("not a Dailyfrog web backup");

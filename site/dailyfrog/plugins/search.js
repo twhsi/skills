@@ -7,7 +7,7 @@ import { t } from "../kernel/i18n.js";
 
 function run(q) {
   q = q.trim().toLowerCase();
-  const out = [], finders = Object.fromEntries([...app.chapters.values()].filter((c) => c.type).map((c) => [c.type, c]));
+  const out = [], finders = Object.fromEntries([...app.chapters.values()].filter((c) => c.type).flatMap((c) => [c.type].flat().map((x) => [x, c])));
   // to：落點。sel 是格子，at 是欄位的 id
   const hit = (raw, hash, label, to) => {
     const text = raw.split("\n").map((l) => l.replace(MARK, "")).join("\n"), i = text.toLowerCase().indexOf(q);

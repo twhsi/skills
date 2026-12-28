@@ -404,6 +404,7 @@ dialog[open]:has(#q) { display: flex; flex-direction: column; overflow: hidden; 
   .left { padding: 10px; }
   .fill { display: contents; }
   .head { min-height: 41px; gap: 2px 6px; margin-bottom: 10px; } .head h1 small { display: block; margin: 0; } .head h1.long { -webkit-line-clamp: 2; } .step { margin-right: -4px; gap: 0; } .step .btn:not(.sq) { padding: 5px 8px; margin: 0; } .seg button { padding: 2px 8px; }
+  .head h1.long:has(small) { display: block; font-size: 19px; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; } /* 頁名一行、年份一行，年份不被截掉 */
   .head h1:not(.long) { min-width: min-content; } /* 放不下就讓按鈕換行，不要疊在日期上 */
   .when { margin-left: -6px; padding: 0 6px; } .when .i { margin-left: 5px; } .prog { width: 62px; }
   .crumbs { flex: 1 0 100%; max-width: 100%; margin: 0 0 -4px -6px; } .crumbs + h1 { margin-left: 0; }

@@ -12,8 +12,8 @@ export const has = (a) => { const n = doc().n || {}; return Object.keys(n).some(
 const kids = (a) => childAddrs(a).filter((x) => x !== a && (has(x) || doc().n[x]?.t || doc().n[x]?.b)).length;
 export const canOpen = (a) => a.split(".").length - 1 <= DEEPEST;
 const brief = (a) => { const n = node(a); return n.t || n.b.split("\n")[0].replace(MARK, ""); };
-/** 八個人生領域的顏色編號。展開後由中心格帶著原本的領域。 */
-const area = (a) => (chapter().areas && a.includes(".") ? a.split(".")[1] : "");
+/** 八個人生領域的顏色編號，由章節的 areas(位置) 決定。展開後由中心格帶著原本的領域。 */
+const area = (a) => (chapter().areas && a.includes(".") ? chapter().areas(a.split(".")[1]) : "");
 const areaOf = (sel) => (ui.root === "1" ? (sel.split(".").length === 2 ? area(sel) : "") : sel === ui.root ? area(sel) : "");
 const tagK = (k) => (k ? ` data-k="${k}"` : "");
 /** 使用者自己選的顏色蓋過領域色。 */

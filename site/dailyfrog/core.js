@@ -22,6 +22,9 @@ export const shiftWeek = (w, n) => isoWeek(addDays(weekStart(w), n * 7));
 export const childAddrs = (a) => [6, 3, 7, 2, 0, 4, 5, 1, 8].map((n) => (n ? `${a}.${n}` : a));
 export const parentAddr = (a) => (a.includes(".") ? a.slice(0, a.lastIndexOf(".")) : "1");
 
+/** 週檢視和年在 2026-12-28 換過標題與位置。v: 2 是新的排法；
+ *  外圍已經有內容、又沒有記號的，是改版前寫的，整頁維持原本的排法。 */
+const layout = (d, n) => (d.v === 2 || !Object.entries(n).some(([a, x]) => a !== "1" && (x.t || x.b || x.c)) ? { v: 2 } : {});
 const str = (v) => (typeof v === "string" ? v.slice(0, 200000) : "");
 /** 任何來源的一頁都先整理成固定形狀，缺的補空白、不認得的丟掉。 */
 export function cleanDoc(key, d) {
@@ -29,8 +32,9 @@ export function cleanDoc(key, d) {
   if (key.startsWith("day:")) return { c: Array.from({ length: 9 }, (_, i) => str(d.c?.[i])), f: str(d.f), fd: d.fd === true };
   const n = {};
   for (const [a, v] of Object.entries(d.n && typeof d.n === "object" ? d.n : {})) if (ADDR.test(a) && v && typeof v === "object") n[a] = /^[1-8]$/.test(v.c) ? { t: str(v.t), b: str(v.b), c: v.c } : { t: str(v.t), b: str(v.b) };
-  if (key.startsWith("week:")) return { n, goals: str(d.goals), reflect: str(d.reflect), six: Array.from({ length: 6 }, (_, i) => ({ a: str(d.six?.[i]?.a), s: [1, 2, 3, 4, 5].includes(d.six?.[i]?.s) ? d.six[i].s : 0 })) };
+  if (key.startsWith("week:")) return { n, goals: str(d.goals), reflect: str(d.reflect), six: Array.from({ length: 6 }, (_, i) => ({ a: str(d.six?.[i]?.a), s: [1, 2, 3, 4, 5].includes(d.six?.[i]?.s) ? d.six[i].s : 0 })), ...layout(d, n) };
   if (key.startsWith("board:")) return { n, at: Number.isFinite(d.at) ? d.at : 0 };
+  if (key.startsWith("year:")) return { n, ...layout(d, n) };
   return { n };
 }
 export function readBackup(text) {

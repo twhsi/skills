@@ -1,4 +1,4 @@
-// 章節「週」：週檢視（八個領域的九宮）、週行程（七天）、六弦（六個問題）。
+// 章節「週」：週檢視（八個主題的九宮）、週行程（七天）、六弦（六個問題）。
 import { addDays, isoWeek, weekStart, shiftWeek, KEY } from "../core.js";
 import { app } from "../kernel/host.js";
 import { store } from "../kernel/store.js";
@@ -7,10 +7,14 @@ import { ui, docKey, doc, cell, step, go } from "../kernel/view.js";
 import { nine, addr, board, headLine, findTree } from "../kernel/nine.js";
 import { SLOTS, WD, today, dayName, frogOn } from "./day.js";
 
+/** 週檢視的八個主題，位置和 Mac 版相同。 */
+const THEMES = { "1": "本週最重要的事", "1.6": "紀念日", "1.3": "百年人生計劃", "1.7": "收件匣歸零", "1.2": "整理實體收件匣", "1.4": "記錄庫", "1.5": "月檢視", "1.1": "整理多維網頁", "1.8": "全景 GTD" };
+/** 改版前的八個領域。以前寫過的週和年繼續用這一組。 */
 export const DOMAINS = { "1": "本週最重要的事", "1.6": "健康", "1.3": "工作", "1.7": "財務", "1.2": "家庭", "1.4": "社群", "1.5": "內在", "1.1": "學習", "1.8": "休閒" };
 const SIX = ["我的收件匣清空了嗎？", "我留下了哪些值得記住的生命片段？", "下週最重要的專案與行動是什麼？", "我的行動是否正在實現年度目標？", "這一週是否讓我更接近理想人生？", "我與重要的人，關係是否更加深厚？"];
 const STRINGS = ["一弦", "二弦", "三弦", "四弦", "五弦", "六弦"];
 const PAGES = [["review", "週檢視"], ["plan", "週行程"], ["six", "六弦"]];
+const titles = (d) => (d.v === 2 ? THEMES : DOMAINS);
 const review = () => ui.page === "review";
 const days = () => narrow.matches && ui.page === "plan"; // 窄畫面的週行程是逐日清單
 const full = (t) => t.split("\n").filter((l) => l.trim());
@@ -41,8 +45,8 @@ function sixPage() {
 
 const chapter = {
   ...nine,
-  id: "week", name: "週", areas: true, first: "先寫這週最重要的一件事",
-  defaults: () => DOMAINS,
+  id: "week", name: "週", areas: (k) => (doc().v === 2 ? "" : k), first: "先寫這週最重要的一件事",
+  defaults: () => titles(doc()),
   route([a, b, c]) { ui.id = KEY.test("week:" + a) ? a : isoWeek(today()); ui.page = ["plan", "six"].includes(b) ? b : "review"; ui.root = addr(c); },
   key: () => "week:" + ui.id,
   at: (root) => ["week", ui.id, "review", root],
@@ -83,7 +87,7 @@ const chapter = {
     hit(d.goals, `week/${id}/plan`, name + "・本週目標", { sel: "goals" });
     hit(d.reflect, `week/${id}/plan`, name + "・本週評估", { sel: "reflect" });
     d.six.forEach((s, i) => hit(s.a, `week/${id}/six`, `${name}・${STRINGS[i]}`, { at: "six" + i }));
-    findTree(d.n, `week/${id}/review`, name, DOMAINS, hit);
+    findTree(d.n, `week/${id}/review`, name, titles(d), hit);
   },
 };
 

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant" data-paper="cream">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>今日・Dailyfrog</title>
+<meta name="description" content="Dailyfrog 的手機今日畫面：今天的九宮、現在的時段和下一件事。">
+<meta name="theme-color" content="#2b4a3f">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="/dailyfrog/icon-512.png" type="image/png">
+<link rel="apple-touch-icon" href="/dailyfrog/icon-180.png">
+<link rel="stylesheet" href="/dailyfrog/today.css">
+<script type="module" src="/dailyfrog/today.js"></script>
+</head>
+<body>
+<header class="bar">
+  <div class="when"><b id="date"></b><span id="clock"></span></div>
+  <a class="full" id="full" href="/dailyfrog#/day">完整版 ›</a>
+</header>
+<button class="frog" id="frog" type="button"><span class="box" id="frogbox" role="checkbox" aria-checked="false" aria-label="青蛙吃掉了"></span><span class="ftext" id="frogtext"></span></button>
+<div class="next" id="next" role="status"></div>
+<main class="grid" id="grid" aria-label="今日九宮"></main>
+<dialog id="sheet" aria-label="編輯">
+  <div class="shead"><b id="where"></b><button class="btn" id="prev" type="button" aria-label="上一格">‹</button><button class="btn" id="nextcell" type="button" aria-label="下一格">›</button><button class="btn main" id="done" type="button">完成</button></div>
+  <input type="text" id="frogfield" maxlength="200" placeholder="今天的青蛙：最該先做的事" hidden>
+  <textarea id="text" placeholder="一行寫一件事。打「- [ ] 」可以變成勾選項。"></textarea>
+  <div class="sfoot"><button class="btn" id="check" type="button">☐ 勾選項</button><span id="saved"></span></div>
+</dialog>
+<noscript><p>需要開啟 JavaScript。</p></noscript>
+</body>
+</html>
